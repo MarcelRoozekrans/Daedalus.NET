@@ -1,3 +1,4 @@
+using Thalos;
 using Thalos.Workflow;
 using ZeroAlloc.Results;
 
@@ -39,7 +40,8 @@ internal abstract class DelegatingWorkflowStore(IWorkflowStore inner) : IWorkflo
         Inner.RetryFailedNodeAsync(runId, request, ct);
 
     /// <inheritdoc />
-    public virtual ValueTask FailAsync(Guid runId, string errorMessage, CancellationToken ct) => Inner.FailAsync(runId, errorMessage, ct);
+    public virtual ValueTask<bool> FailAsync(Guid runId, long expectedSeq, string errorMessage, TurnUsage? usage, CancellationToken ct) =>
+        Inner.FailAsync(runId, expectedSeq, errorMessage, usage, ct);
 
     /// <inheritdoc />
     public virtual ValueTask<bool> FailStrandedAsync(Guid runId, long expectedSeq, string errorMessage, CancellationToken ct) =>
