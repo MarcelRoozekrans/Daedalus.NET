@@ -93,7 +93,7 @@ public sealed class HttpClientSpanRedactionTests
         everything.AddRange(span.Tags.Keys);
         everything.AddRange(span.Tags.Values);
         everything.Where(v => v is not null).Should().NotContain(
-            v => v!.Contains("SECRET-token", StringComparison.Ordinal)
+            v => v.Contains("SECRET-token", StringComparison.Ordinal)
                 || v.Contains("bot123456", StringComparison.Ordinal)
                 || v.Contains("getMe", StringComparison.Ordinal)
                 || v.Contains("x=1", StringComparison.Ordinal));

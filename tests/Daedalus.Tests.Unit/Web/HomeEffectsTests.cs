@@ -267,7 +267,7 @@ public sealed class HomeEffectsTests : IDisposable
         await _effects.RetryAsync(HomeCardKind.Failed, CancellationToken.None);
 
         inFlight.Should().NotBeNull();
-        inFlight!.Value.Error.Should().BeNull("Retry shows the skeleton, not the old alert");
+        inFlight.Value.Error.Should().BeNull("Retry shows the skeleton, not the old alert");
         _store.Value.Failed.Error.Should().BeNull();
         _store.Value.Failed.Rows.Should().ContainSingle();
     }

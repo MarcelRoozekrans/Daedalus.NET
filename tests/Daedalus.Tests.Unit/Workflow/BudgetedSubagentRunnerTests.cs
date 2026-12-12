@@ -117,7 +117,7 @@ public sealed class BudgetedSubagentRunnerTests
         await Runner(inner).RunAsync(RequestWithoutBudget() with { AgentId = agent }, default);
 
         captured.Should().NotBeNull("the decorator must delegate to the inner runner");
-        return captured!.Budget;
+        return captured.Budget;
     }
 
     private static BudgetedSubagentRunner Runner(ISubagentRunner inner)

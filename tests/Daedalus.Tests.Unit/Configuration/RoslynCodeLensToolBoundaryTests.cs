@@ -94,12 +94,12 @@ public sealed class RoslynCodeLensToolBoundaryTests
 
         // Red: drop "@2.18.1" from the args; dnx then runs whatever version NuGet resolves, whose tools nobody reviewed.
         roslyn.Args.Should().NotBeNull();
-        roslyn.Args![0].Should().Be(pinned, $"{mcpConfig} must start the server the snapshot was taken from");
+        roslyn.Args[0].Should().Be(pinned, $"{mcpConfig} must start the server the snapshot was taken from");
         if (roslyn.RunScoped is { } runScoped)
         {
             // Red: pin the host args only; a run's own server then floats.
             runScoped.Args.Should().NotBeNull();
-            runScoped.Args![0].Should().Be(pinned, $"{mcpConfig}'s run-scoped server must be the same pinned version");
+            runScoped.Args[0].Should().Be(pinned, $"{mcpConfig}'s run-scoped server must be the same pinned version");
         }
     }
 

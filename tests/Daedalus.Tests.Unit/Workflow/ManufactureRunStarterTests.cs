@@ -343,7 +343,7 @@ public sealed class ManufactureRunStarterTests
         await CreateStarter().StartAsync(Request("sandbox"), CancellationToken.None);
 
         captured.Should().NotBeNull("the start must reach the manifest resolver for the documents to be pinned");
-        return captured!;
+        return captured;
     }
 
     /// <summary>
@@ -395,7 +395,7 @@ public sealed class ManufactureRunStarterTests
         await starter.StartAsync(Request("sandbox"), CancellationToken.None);
 
         captured.Should().NotBeNull("the start must reach the store for the opening variables to be read");
-        return captured!.InitialVariables!;
+        return captured.InitialVariables!;
     }
     /// <summary>
     ///     A disabled engine is a host setting, reported as <c>Disabled</c> with its fixed message, so the endpoint can

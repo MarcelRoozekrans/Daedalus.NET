@@ -169,7 +169,7 @@ public sealed class ZeroAllocValidationEndpointFilterTests
 
     private static async Task<ApiBody<CreateProjectDto>> Body(HttpContext context) =>
         (await BindAsync<ApiBody<CreateProjectDto>>(context, typeof(ZeroAllocValidationEndpointFilterTests)
-            .GetMethod(nameof(Probe), BindingFlags.NonPublic | BindingFlags.Static)!.GetParameters()[0]))!;
+            .GetMethod(nameof(Probe), BindingFlags.NonPublic | BindingFlags.Static)!.GetParameters()[0]));
 
     private static ParameterInfo TakeParameter() =>
         typeof(ZeroAllocValidationEndpointFilterTests).GetMethod(nameof(Probe), BindingFlags.NonPublic | BindingFlags.Static)!

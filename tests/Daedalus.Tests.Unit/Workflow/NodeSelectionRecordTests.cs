@@ -72,7 +72,7 @@ public sealed class NodeSelectionRecordTests
         var parsed = NodeSelectionRecord.Parse(NodeSelectionRecord.Serialize(selection));
 
         parsed.Should().NotBeNull();
-        parsed!.Answers.Should().BeEquivalentTo(selection.Answers);
+        parsed.Answers.Should().BeEquivalentTo(selection.Answers);
         parsed.Model.Should().Be("strong");
     }
 
@@ -91,7 +91,7 @@ public sealed class NodeSelectionRecordTests
         var parsed = NodeSelectionRecord.Parse(payload);
 
         parsed.Should().NotBeNull();
-        parsed!.Answers.Should().BeNull();
+        parsed.Answers.Should().BeNull();
         using var written = JsonDocument.Parse(NodeSelectionRecord.Serialize(NodeSelectionMapper.Default(Menu, NodeSelectionDecider.Off)));
         written.RootElement.TryGetProperty("answers", out _).Should().BeFalse();
     }

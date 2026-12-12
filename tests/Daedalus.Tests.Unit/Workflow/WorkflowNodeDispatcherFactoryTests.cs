@@ -129,7 +129,7 @@ public sealed class WorkflowNodeDispatcherFactoryTests
         // (no BudgetedSubagentRunner wrapper) leaves captured.Budget null here; stamping DetachedRuns' ceiling
         // reads 150000.
         captured.Should().NotBeNull("the dispatcher built by the factory must have reached the substituted runner");
-        captured!.Budget.Should().NotBeNull();
+        captured.Budget.Should().NotBeNull();
         captured.Budget.Should().Be(new SubagentBudget(42_000, TimeSpan.FromSeconds(180)));
         captured.Budget.Should().NotBe(SubagentBudget.Default);
     }

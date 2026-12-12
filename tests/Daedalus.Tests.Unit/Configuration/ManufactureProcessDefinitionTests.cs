@@ -173,7 +173,7 @@ public sealed class ManufactureProcessDefinitionTests
         // `changed` is the ONLY edge into review: the reviewer is never dispatched except behind an assertion
         // that there is something on disk to read. Falsifiable: pointing `blocked` at review turns this red.
         implement.Branch.Should().NotBeNull();
-        implement.Branch!["changed"].Should().Be("review");
+        implement.Branch["changed"].Should().Be("review");
         implement.Branch["blocked"].Should().Be("adjudicate");
         implement.Branch.Values.Where(v => string.Equals(v, "review", StringComparison.Ordinal))
             .Should().ContainSingle("only a claim of having changed something may reach the reviewer");
@@ -189,7 +189,7 @@ public sealed class ManufactureProcessDefinitionTests
         review.Outcomes.Should().BeEquivalentTo(["approved", "rejected"]);
         // Version 5 (task B4): an approval no longer goes straight to the human gate - it goes to `retrospect`
         // first. Falsifiable: pointing `approved` back at `gate` turns this red.
-        review.Branch!["approved"].Should().Be("retrospect");
+        review.Branch["approved"].Should().Be("retrospect");
         review.Branch["rejected"].Should().Be("implement");
         review.MaxVisits.Should().Be(5);
         review.OnExceeded.Should().Be("adjudicate");
@@ -233,7 +233,7 @@ public sealed class ManufactureProcessDefinitionTests
         // Falsifiable: pointing either outcome anywhere but `gate` turns this red - both a proposal and no
         // proposal require the same human approval before anything downstream of this run can act on either.
         retrospect.Branch.Should().NotBeNull();
-        retrospect.Branch!["proposed"].Should().Be("gate");
+        retrospect.Branch["proposed"].Should().Be("gate");
         retrospect.Branch["none"].Should().Be("gate");
     }
 
@@ -245,7 +245,7 @@ public sealed class ManufactureProcessDefinitionTests
         var agentNames = options.Agents.Select(a => a.Name).ToHashSet(StringComparer.Ordinal);
         var skillNames = Directory
             .EnumerateDirectories(Path.Combine(AppContext.BaseDirectory, "skills"))
-            .Select(d => Path.GetFileName(d)!)
+            .Select(d => Path.GetFileName(d))
             .ToHashSet(StringComparer.Ordinal);
 
         // Guard against a vacuous pass: if either catalogue came back empty the resolver below would answer

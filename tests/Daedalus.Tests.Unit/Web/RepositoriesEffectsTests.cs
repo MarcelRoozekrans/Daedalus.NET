@@ -62,7 +62,7 @@ public sealed class RepositoriesEffectsTests : IDisposable
         await _effects.LoadAsync(CancellationToken.None);
 
         _store.Value.Repositories.Should().HaveCount(2);
-        _store.Value.Repositories![0].Name.Should().Be("atlas");
+        _store.Value.Repositories[0].Name.Should().Be("atlas");
     }
 
     /// <summary>

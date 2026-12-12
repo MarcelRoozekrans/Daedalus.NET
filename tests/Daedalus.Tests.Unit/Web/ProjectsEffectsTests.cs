@@ -454,7 +454,7 @@ public sealed class ProjectsEffectsTests : IDisposable
         var outcome = await _effects.CreateAsync(new CreateProjectDto("Atlas", "d", "1.0"), CancellationToken.None);
 
         outcome.Should().Be(new ProjectSave(ProjectWrite.Created, "Failed to create project: Name taken"));
-        outcome!.Value.Succeeded.Should().BeFalse();
+        outcome.Value.Succeeded.Should().BeFalse();
     }
 
     /// <summary>

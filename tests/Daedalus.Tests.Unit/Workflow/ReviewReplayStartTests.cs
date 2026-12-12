@@ -231,7 +231,7 @@ public sealed class ReviewReplayStartTests
         await starter.StartAsync(Request("review-replay", Branch), CancellationToken.None);
 
         captured.Should().NotBeNull("the start must reach the store for the opening variables to be read");
-        return captured!.InitialVariables!;
+        return captured.InitialVariables!;
     }
 
     /// <summary>

@@ -58,7 +58,7 @@ public sealed class WorkIntentRunnerTests
         var inner = new CapturingRunner();
         var result = await new WorkIntentRunner(inner, logger ?? new ListLogger()).RunAsync(request, CancellationToken.None);
         inner.Captured.Should().NotBeNull("the request must be forwarded to the inner runner");
-        return (inner.Captured!, result);
+        return (inner.Captured, result);
     }
 
     /// <summary>
