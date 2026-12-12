@@ -845,6 +845,7 @@ public sealed class DaedalusAgentsRegistrationTests
         ["Thalos:Agents:0:Description"] = "Knows the codebase",
         ["Thalos:Agents:0:Instructions"] = "You are helpful.",
         ["Thalos:Workflow:TurnBudgets:Default"] = "875000",
+        ["ConnectionStrings:daedalus"] = "Host=localhost;Database=daedalus_unit",
     };
 
     /// <summary>
