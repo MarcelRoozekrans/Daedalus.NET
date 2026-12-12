@@ -52,7 +52,8 @@ public sealed class RunPageBrowserTests : BrowserTestBase
     {
         var run = await Runs.StartAsync($"e2e-blocked-{Guid.NewGuid():N}", CancellationToken.None).ConfigureAwait(false);
         await Runs.CompleteAsync(run, Moving("review"), CancellationToken.None, Outcome("blocked")).ConfigureAwait(false);
-        await Runs.Store.FailAsync(run, "The implement node stopped.", CancellationToken.None).ConfigureAwait(false);
+        var failing = (await Runs.Store.FindAsync(run, CancellationToken.None).ConfigureAwait(false))!;
+        await Runs.Store.FailAsync(run, failing.CurrentSeq, "The implement node stopped.", null, CancellationToken.None).ConfigureAwait(false);
 
         await _runPage.NavigateAsync(run).ConfigureAwait(false);
 

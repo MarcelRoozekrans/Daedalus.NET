@@ -1,3 +1,4 @@
+using Thalos;
 using Thalos.Workflow;
 using ZeroAlloc.Results;
 
@@ -23,10 +24,10 @@ internal sealed class RecordingWorkflowStore(WorkflowRun run) : IWorkflowStore
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask FailAsync(Guid runId, string errorMessage, CancellationToken ct)
+    public ValueTask<bool> FailAsync(Guid runId, long expectedSeq, string errorMessage, TurnUsage? usage, CancellationToken ct)
     {
         FailureMessage = errorMessage;
-        return ValueTask.CompletedTask;
+        return new ValueTask<bool>(true);
     }
 
     public ValueTask<Result<Guid>> StartAsync(WorkflowStartRequest request, CancellationToken ct) => throw new NotSupportedException();

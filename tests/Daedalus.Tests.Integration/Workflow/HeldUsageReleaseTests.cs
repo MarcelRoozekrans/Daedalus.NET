@@ -85,11 +85,11 @@ public sealed class HeldUsageReleaseTests(PostgresFixture fixture)
         using var stopping = new CancellationTokenSource();
         await stopping.CancelAsync();
 
-        await host.Store.Invoking(s => s.FailAsync(runId, "stopped", stopping.Token).AsTask())
+        await host.Store.Invoking(s => s.FailAsync(runId, run.CurrentSeq, "stopped", null, stopping.Token).AsTask())
             .Should().ThrowAsync<OperationCanceledException>();
         (await host.RecordsAsync(runId, WorkflowRunRecord.NodeUsageKind)).Should().BeEmpty("the failure did not commit");
 
-        await host.Store.FailAsync(runId, "stopped", CancellationToken.None);
+        await host.Store.FailAsync(runId, run.CurrentSeq, "stopped", null, CancellationToken.None);
 
         (await host.RecordsAsync(runId, WorkflowRunRecord.NodeUsageKind)).Should().ContainSingle();
     }
@@ -113,7 +113,7 @@ public sealed class HeldUsageReleaseTests(PostgresFixture fixture)
         var recorder = host.Factory.Services.GetRequiredService<NodeUsageRecorder>();
         recorder.HoldFailure(run.Id, run.CurrentSeq, run.CurrentNode, "seed", [new TurnUsage(150_000, 5_138, "m")]);
 
-        await DispatcherStore(host).FailAsync(run.Id, "the turn failed", CancellationToken.None);
+        await DispatcherStore(host).FailAsync(run.Id, run.CurrentSeq, "the turn failed", null, CancellationToken.None);
 
         (await host.RecordsAsync(run.Id, WorkflowRunRecord.NodeUsageKind)).Should().ContainSingle();
     }
@@ -137,7 +137,7 @@ public sealed class HeldUsageReleaseTests(PostgresFixture fixture)
         var recorder = host.Factory.Services.GetRequiredService<NodeUsageRecorder>();
         recorder.HoldFailure(run.Id, run.CurrentSeq, run.CurrentNode, "seed", [new TurnUsage(150_000, 5_138, "m")]);
 
-        await DispatcherStore(host).FailAsync(run.Id, "the turn failed", CancellationToken.None);
+        await DispatcherStore(host).FailAsync(run.Id, run.CurrentSeq, "the turn failed", null, CancellationToken.None);
 
         recorder.HeldFailureCount.Should().Be(0);
         (await host.RecordsAsync(run.Id, WorkflowRunRecord.NodeUsageKind)).Should().BeEmpty();

@@ -66,7 +66,7 @@ public sealed class RunRecordAnnotationTests
 
         public ValueTask<Result> RetryFailedNodeAsync(Guid runId, WorkflowRetryRequest request, CancellationToken ct) => throw new NotSupportedException();
 
-        public ValueTask FailAsync(Guid runId, string errorMessage, CancellationToken ct) => throw new NotSupportedException();
+        public ValueTask<bool> FailAsync(Guid runId, long expectedSeq, string errorMessage, TurnUsage? usage, CancellationToken ct) => throw new NotSupportedException();
 
         public ValueTask<bool> FailStrandedAsync(Guid runId, long expectedSeq, string errorMessage, CancellationToken ct) => throw new NotSupportedException();
 

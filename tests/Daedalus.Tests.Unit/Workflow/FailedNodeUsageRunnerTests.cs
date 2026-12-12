@@ -478,11 +478,12 @@ public sealed class FailedNodeUsageRunnerTests
     private sealed class CommittingStore(IWorkflowStore inner, IWorkflowRunObserver observer, WorkflowRun run)
         : DelegatingWorkflowStore(inner)
     {
-        public override async ValueTask FailAsync(Guid runId, string errorMessage, CancellationToken ct)
+        public override async ValueTask<bool> FailAsync(Guid runId, long expectedSeq, string errorMessage, TurnUsage? usage, CancellationToken ct)
         {
-            await Inner.FailAsync(runId, errorMessage, ct);
+            var failed = await Inner.FailAsync(runId, expectedSeq, errorMessage, usage, ct);
             await observer.OnChangedAsync(
                 new WorkflowRunChange(run.Id, WorkflowRunChangeKind.Failed, WorkflowStatus.Failed, run.CurrentNode, null), ct);
+            return failed;
         }
     }
 
