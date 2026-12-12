@@ -79,7 +79,15 @@ public sealed class LateAuthenticatedStateProvider(IJSRuntime js) : Authenticati
 
     private async Task<AuthenticationState> ReadAsync()
     {
-        await js.InvokeVoidAsync(Gate);
+        try
+        {
+            await js.InvokeVoidAsync(Gate);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // No gate on the page, or no page: the state resolves at once, as in the signed-in mode.
+        }
+
         return new AuthenticationState(AlwaysAuthenticatedStateProvider.User(AlwaysAuthenticatedStateProvider.DefaultRoles));
     }
 }
@@ -106,7 +114,16 @@ public sealed class TestAccessTokenProvider(IJSRuntime js, NavigationManager nav
 
     private async ValueTask<AccessTokenResult> RequestAsync()
     {
-        var stored = await js.InvokeAsync<string?>("localStorage.getItem", ExpiredKey);
+        string? stored = null;
+        try
+        {
+            stored = await js.InvokeAsync<string?>("localStorage.getItem", ExpiredKey);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // No readable storage: the token is not marked expired, so the request is answered with the fixed token.
+        }
+
         if (string.Equals(stored, "expired", StringComparison.Ordinal))
         {
             return new AccessTokenResult(

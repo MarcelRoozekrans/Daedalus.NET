@@ -213,8 +213,17 @@
         if (MenuOverlays && _trap is null)
         {
             _self ??= DotNetObjectReference.Create(this);
-            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./js/menu-overlay.js");
-            _trap = await _module.InvokeAsync<IJSObjectReference>("trap", _self);
+            try
+            {
+                _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./js/menu-overlay.js");
+                _trap = await _module.InvokeAsync<IJSObjectReference>("trap", _self);
+            }
+            catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException)
+            {
+                // No hold on the focus and the keyboard: the open menu still works with the mouse, and the next render
+                // that opens it tries the module again.
+                return;
+            }
 
             // The menu may have closed while the module loaded: the render for that close found no trap to release,
             // so this one lets go of it now.
@@ -238,8 +247,15 @@
         }
 
         _trap = null;
-        await trap.InvokeVoidAsync("release", _restoreFocus);
-        await trap.DisposeAsync();
+        try
+        {
+            await trap.InvokeVoidAsync("release", _restoreFocus);
+            await trap.DisposeAsync();
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // The page is gone, and its listeners with it.
+        }
     }
 
     /// <summary>Closes the menu where it overlays the page: from Escape, the backdrop, or a navigation.</summary>

@@ -38,6 +38,7 @@ public sealed partial class RunHubConnection(
     private HubConnection? _connection;
     private Task _retrying = Task.CompletedTask;
     private bool _missedChanges;
+    private bool _subscribed;
 
     /// <summary>
     ///     When a start that failed is tried again, and when a dropped connection reconnects. A test seam, reached
@@ -63,6 +64,13 @@ public sealed partial class RunHubConnection(
         await _gate.WaitAsync(ct);
         try
         {
+            if (!_subscribed)
+            {
+                // A sign-in after this call opens the connection at once, instead of at the next navigation.
+                authentication.AuthenticationStateChanged += OnAuthenticationStateChanged;
+                _subscribed = true;
+            }
+
             if (_connection is not null)
             {
                 return;
@@ -88,6 +96,7 @@ public sealed partial class RunHubConnection(
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        authentication.AuthenticationStateChanged -= OnAuthenticationStateChanged;
         await _disposing.CancelAsync();
         await _retrying;
         await _gate.WaitAsync();
@@ -201,6 +210,34 @@ public sealed partial class RunHubConnection(
         }
     }
 
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> state) => _ = OpenForSignedInUserAsync(state);
+
+    /// <summary>
+    ///     Opens the connection when the user who just signed in may view runs; a no-op when one is open already. Never
+    ///     throws: it runs unobserved, off an event.
+    /// </summary>
+    private async Task OpenForSignedInUserAsync(Task<AuthenticationState> state)
+    {
+        try
+        {
+            var user = (await state).User;
+            if (RunAccess.CanView(user))
+            {
+                await EnsureStartedAsync(_disposing.Token);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !_disposing.IsCancellationRequested)
+        {
+            // Not a list of the expected ones: an unobserved failure here would end nothing but this one attempt, and
+            // the next page's call to EnsureStartedAsync tries again. Only the type name is logged, as for a start.
+            LogAuthenticationChangeFailed(logger, exception.GetType().Name);
+        }
+        catch (OperationCanceledException)
+        {
+            // Disposed meanwhile.
+        }
+    }
+
     private HubConnection Build() => new HubConnectionBuilder()
         .WithUrl(HubUri(api.Value), options =>
         {
@@ -248,6 +285,9 @@ public sealed partial class RunHubConnection(
 
     [LoggerMessage(EventId = 3100, Level = LogLevel.Warning, Message = "The run hub failed to start: {ExceptionType}")]
     private static partial void LogStartFailed(ILogger logger, string exceptionType);
+
+    [LoggerMessage(EventId = 3101, Level = LogLevel.Warning, Message = "Opening the run hub after a sign-in failed: {ExceptionType}")]
+    private static partial void LogAuthenticationChangeFailed(ILogger logger, string exceptionType);
 
     private async Task SetStatusAsync(HubStatus status) => await dispatcher.DispatchAsync(new HubStatusChanged(status));
 
