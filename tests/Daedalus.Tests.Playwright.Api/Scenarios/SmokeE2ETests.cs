@@ -36,7 +36,7 @@ public class SmokeE2ETests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull("Tasks API must be accessible");
-        result!.Items.Should().HaveCountGreaterThanOrEqualTo(2, "Seeded tasks should be available");
+        result.Items.Should().HaveCountGreaterThanOrEqualTo(2, "Seeded tasks should be available");
     }
 
     [Test]

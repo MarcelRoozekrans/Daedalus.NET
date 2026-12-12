@@ -550,7 +550,7 @@ public sealed class SquadHandoffEndToEndTests(PostgresFixture fixture)
             first.Selection.Fallback.Should().BeNull($"the {first.Node} decision was taken, not fallen back from");
             first.Selection.Model.Should().Be(StrongModel);
             first.Selection.ToolFilter.Should().NotBeNull().And.Equal(NarrowedTools);
-            first.Selection.ToolFilter!.Count.Should().BeLessThan(FullTools.Length, "narrower than the full list");
+            first.Selection.ToolFilter.Count.Should().BeLessThan(FullTools.Length, "narrower than the full list");
         }
 
         // Every decided dispatch carries exactly what its record says, matched by node and seq.
@@ -754,7 +754,7 @@ public sealed class SquadHandoffEndToEndTests(PostgresFixture fixture)
         var review = result.Events.Should().ContainSingle(e => e.FromNode == "review" && e.ToNode == "retrospect",
             "the approving review completes once, moving the run to retrospect").Subject;
         review.Usage.Should().NotBeNull("a completed agent node's event carries its usage");
-        review.Usage!.Value.InputTokens.Should().Be(600);
+        review.Usage.Value.InputTokens.Should().Be(600);
     }
 
     private const string RejectedFindingJson =
@@ -948,7 +948,7 @@ public sealed class SquadHandoffEndToEndTests(PostgresFixture fixture)
             run.Should().NotBeNull();
 
             return new RunOutcome(
-                run!,
+                run,
                 runner.TasksByNode,
                 runner.AgentsByNode,
                 run.Variables.ToDictionary(kv => kv.Key, kv => kv.Value?.ToString() ?? "", StringComparer.Ordinal),

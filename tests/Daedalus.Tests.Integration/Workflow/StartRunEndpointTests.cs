@@ -61,7 +61,7 @@ public sealed class StartRunEndpointTests(PostgresFixture fixture)
         var version = await definitions.GetActiveVersionAsync("manufacture", CancellationToken.None);
         version.Should().NotBeNull("otherwise this test proves nothing about the real process");
 
-        var definition = await definitions.GetAsync("manufacture", version!.Value, CancellationToken.None);
+        var definition = await definitions.GetAsync("manufacture", version.Value, CancellationToken.None);
         definition.IsSuccess.Should().BeTrue(definition.IsFailure ? definition.Error : null);
 
         var expectedTaskNodes = definition.Value.Nodes
@@ -75,9 +75,9 @@ public sealed class StartRunEndpointTests(PostgresFixture fixture)
 
         var run = await host.Store.FindAsync(runId, CancellationToken.None);
         run.Should().NotBeNull("the row must exist once the endpoint has reported 201");
-        run!.Variables["work_intent"].Should().Be(intent);
+        run.Variables["work_intent"].Should().Be(intent);
         run.Manifest.Should().NotBeNull();
-        run.Manifest!.Nodes.Keys.Should().BeEquivalentTo(expectedTaskNodes,
+        run.Manifest.Nodes.Keys.Should().BeEquivalentTo(expectedTaskNodes,
             "every task node of the active process must be pinned, derived from the loaded definition");
     }
 
@@ -161,7 +161,7 @@ public sealed class StartRunEndpointTests(PostgresFixture fixture)
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         problem.Should().NotBeNull();
-        problem!.Detail.Should().Contain("implement", "the failure must name the node whose skill is not active");
+        problem.Detail.Should().Contain("implement", "the failure must name the node whose skill is not active");
 
         var after = await CountWorkflowRunsAsync(host.ConnectionString);
         after.Should().Be(before, "a pin failure must not create a run row");
@@ -211,10 +211,10 @@ public sealed class StartRunEndpointTests(PostgresFixture fixture)
 
         response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         response.Headers.RetryAfter.Should().NotBeNull();
-        response.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(30));
+        response.Headers.RetryAfter.Delta.Should().Be(TimeSpan.FromSeconds(30));
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         problem.Should().NotBeNull();
-        problem!.Status.Should().Be((int)HttpStatusCode.ServiceUnavailable);
+        problem.Status.Should().Be((int)HttpStatusCode.ServiceUnavailable);
         problem.Detail.Should().Contain("the container engine is not reachable.");
         await provider.ReceivedWithAnyArgs(1).CreateAsync(default!, default);
         (await CountWorkflowRunsAsync(host.ConnectionString)).Should().Be(runsBefore);

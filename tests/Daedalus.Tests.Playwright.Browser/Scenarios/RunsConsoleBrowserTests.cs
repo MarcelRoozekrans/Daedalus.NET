@@ -170,7 +170,7 @@ public sealed class RunsConsoleBrowserTests : BrowserTestBase
             .ToBeVisibleAsync().ConfigureAwait(false);
 
         body.Should().NotBeNull("the gate posted a resume");
-        using var sent = JsonDocument.Parse(body!);
+        using var sent = JsonDocument.Parse(body);
         var root = sent.RootElement;
         root.GetProperty("signal").GetString().Should().Be("human_approval");
         root.GetProperty("dropFindings").EnumerateArray().Select(e => e.GetString()).Should().Equal("mechanism-1");

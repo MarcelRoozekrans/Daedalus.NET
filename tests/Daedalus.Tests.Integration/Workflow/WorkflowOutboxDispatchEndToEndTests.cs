@@ -104,7 +104,7 @@ public sealed class WorkflowOutboxDispatchEndToEndTests(PostgresFixture fixture)
 
             var afterFirstTick = await store.FindAsync(runId, CancellationToken.None);
             afterFirstTick.Should().NotBeNull();
-            afterFirstTick!.CurrentNode.Should().Be("finish");
+            afterFirstTick.CurrentNode.Should().Be("finish");
             afterFirstTick.Status.Should().Be(WorkflowStatus.Running, "the terminal node has not been dispatched yet");
             await runner.Received(1).RunAsync(Arg.Any<SubagentRunRequest>(), Arg.Any<CancellationToken>());
 
@@ -113,7 +113,7 @@ public sealed class WorkflowOutboxDispatchEndToEndTests(PostgresFixture fixture)
 
             var afterSecondTick = await store.FindAsync(runId, CancellationToken.None);
             afterSecondTick.Should().NotBeNull();
-            afterSecondTick!.Status.Should().Be(WorkflowStatus.Succeeded);
+            afterSecondTick.Status.Should().Be(WorkflowStatus.Succeeded);
             // The terminal node made no further agent call: still exactly one.
             await runner.Received(1).RunAsync(Arg.Any<SubagentRunRequest>(), Arg.Any<CancellationToken>());
 

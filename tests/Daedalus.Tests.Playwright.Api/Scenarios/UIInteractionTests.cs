@@ -54,7 +54,7 @@ public class UIInteractionTests : ApiTestBase
         var body = await response.TextAsync().ConfigureAwait(false);
         var project = JsonSerializer.Deserialize<ProjectDto>(body, ApiJsonOptions);
         project.Should().NotBeNull("Response should contain the created resource for client update");
-        project!.Description.Should().Be("Created for UI interaction test");
+        project.Description.Should().Be("Created for UI interaction test");
     }
 
     [Test]
@@ -128,7 +128,7 @@ public class UIInteractionTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull("Empty collections should still return paged wrapper");
-        result!.Items.Should().NotBeNull("Items collection should exist even when empty");
+        result.Items.Should().NotBeNull("Items collection should exist even when empty");
         result.Items.Should().BeEmpty();
         result.Page.Should().BeGreaterThanOrEqualTo(1);
         result.PageSize.Should().BeGreaterThan(0);
@@ -150,7 +150,7 @@ public class UIInteractionTests : ApiTestBase
 
         tasks.Should().NotBeNull();
         projects.Should().NotBeNull();
-        tasks!.Total.Should().BeGreaterThan(0);
-        projects!.Total.Should().BeGreaterThan(0);
+        tasks.Total.Should().BeGreaterThan(0);
+        projects.Total.Should().BeGreaterThan(0);
     }
 }

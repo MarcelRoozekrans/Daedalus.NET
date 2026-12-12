@@ -76,7 +76,7 @@ public sealed class ProcessDefinitionSyncEndToEndTests(PostgresFixture fixture)
                 var activeVersion = await definitions.GetActiveVersionAsync("manufacture", CancellationToken.None);
                 activeVersion.Should().Be(9, "processes/manufacture.yaml declares version: 9 - phase 2.7 adds the file-findings node after publish and the reviewer's deferred findings, rewriting constraints 2 and 3 and the review skill, which content-hash immutability makes a version change rather than an edit in place - and it must activate on a clean sync");
 
-                var definition = await definitions.GetAsync("manufacture", activeVersion!.Value, CancellationToken.None);
+                var definition = await definitions.GetAsync("manufacture", activeVersion.Value, CancellationToken.None);
                 definition.IsSuccess.Should().BeTrue(definition.IsFailure ? definition.Error : null);
                 definition.Value.StartNode.Should().Be("implement", "'implement' is the first key under 'nodes' in the real file");
                 definition.Value.Nodes.Keys.Should().Contain(["implement", "review", "retrospect", "adjudicate", "gate", "publish", "file-findings", "done"]);

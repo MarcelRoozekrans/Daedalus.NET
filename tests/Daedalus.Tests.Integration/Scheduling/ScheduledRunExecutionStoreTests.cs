@@ -602,7 +602,7 @@ public sealed class ScheduledRunExecutionStoreTests(PostgresFixture fixture) : I
             // A generous budget, not a happy-path timing assumption: if a regression turns one side away before
             // it ever reaches this write, the other would otherwise block forever and CI would report a job
             // timeout instead of a named, diagnosable assertion failure.
-            await otherSignal.WaitAsync(_rendezvousTimeout);
+            await otherSignal.WaitAsync(_rendezvousTimeout, ct);
             await inner.WriteAsync(message, transaction, ct);
         }
     }
@@ -614,7 +614,7 @@ public sealed class ScheduledRunExecutionStoreTests(PostgresFixture fixture) : I
         public async ValueTask WriteAsync(RunWriterStep message, DbTransaction? transaction = null, CancellationToken ct = default)
         {
             mySignal.TrySetResult();
-            await otherSignal.WaitAsync(_rendezvousTimeout);
+            await otherSignal.WaitAsync(_rendezvousTimeout, ct);
             await inner.WriteAsync(message, transaction, ct);
         }
     }

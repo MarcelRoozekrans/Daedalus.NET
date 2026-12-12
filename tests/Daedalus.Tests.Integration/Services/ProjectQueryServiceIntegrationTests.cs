@@ -154,7 +154,7 @@ public class ProjectQueryServiceIntegrationTests(PostgresFixture fixture) : IAsy
 
         // Assert
         result.Should().NotBeNull();
-        result!.Id.Should().Be(projectId);
+        result.Id.Should().Be(projectId);
         result.ProjectName.Should().Be("Test Project");
         result.Description.Should().Be("Test description");
     }
@@ -184,7 +184,7 @@ public class ProjectQueryServiceIntegrationTests(PostgresFixture fixture) : IAsy
 
         // Assert
         result.Should().NotBeNull();
-        result!.Tasks.Should().BeEmpty("GetByIdAsync does not include tasks");
+        result.Tasks.Should().BeEmpty("GetByIdAsync does not include tasks");
     }
 
     #endregion
@@ -208,7 +208,7 @@ public class ProjectQueryServiceIntegrationTests(PostgresFixture fixture) : IAsy
 
         // Assert
         result.Should().NotBeNull();
-        result!.Id.Should().Be(projectId);
+        result.Id.Should().Be(projectId);
         result.Tasks.Should().HaveCount(2);
     }
 
@@ -225,7 +225,7 @@ public class ProjectQueryServiceIntegrationTests(PostgresFixture fixture) : IAsy
 
         // Assert
         result.Should().NotBeNull();
-        result!.Tasks.Should().BeEmpty();
+        result.Tasks.Should().BeEmpty();
     }
 
     [Fact(Timeout = 5000)]

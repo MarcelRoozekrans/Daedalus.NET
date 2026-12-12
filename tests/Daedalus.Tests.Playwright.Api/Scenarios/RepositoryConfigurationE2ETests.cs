@@ -99,7 +99,7 @@ public class RepositoryConfigurationE2ETests : ApiTestBase
         var body = await response.TextAsync().ConfigureAwait(false);
         var repo = JsonSerializer.Deserialize<RepositoryConfigurationDto>(body, ApiJsonOptions);
         repo.Should().NotBeNull();
-        repo!.Id.Should().Be(created.Id);
+        repo.Id.Should().Be(created.Id);
         repo.Name.Should().Be("GetById Test Repo");
     }
 

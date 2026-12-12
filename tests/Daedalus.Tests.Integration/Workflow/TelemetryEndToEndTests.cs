@@ -262,7 +262,7 @@ public sealed class TelemetryEndToEndTests(PostgresFixture fixture)
         {
             marker, taskCode, title, description, prompt, project.ProjectName, project.Description, host.Remote.Url, host.DataRoot,
             "filtered cancelled tasks", "the claim query ignored status", "TaskRepository.cs", ScriptedManufactureRuntime.ReviewEvidence,
-            "Run dotnet test.", ScriptedManufactureRuntime.LearnedLine, pullRequests.LastBody!, pullRequests.LastTitle!, tail,
+            "Run dotnet test.", ScriptedManufactureRuntime.LearnedLine, pullRequests.LastBody, pullRequests.LastTitle!, tail,
         };
         forbidden.AddRange(runtime.Nodes.Select(node => $"{node} done"));
         forbidden.AddRange(runtime.Nodes.Select(runtime.TaskFor).Where(text => text.Length > 0));

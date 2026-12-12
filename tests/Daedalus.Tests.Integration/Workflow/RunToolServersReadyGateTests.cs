@@ -177,8 +177,8 @@ public sealed class RunToolServersReadyGateTests(PostgresFixture fixture)
             while (DateTime.UtcNow < deadline);
 
             run.Should().NotBeNull();
-            until(run!).Should().BeTrue(
-                $"the run should have {what}, but is {run!.Status} at '{run.CurrentNode}', last error: {run.LastError}");
+            until(run).Should().BeTrue(
+                $"the run should have {what}, but is {run.Status} at '{run.CurrentNode}', last error: {run.LastError}");
             return run;
         }
 

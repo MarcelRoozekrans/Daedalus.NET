@@ -68,7 +68,7 @@ public sealed class RealKeycloakIdentityTests(PostgresFixture postgres, Keycloak
         // Assertion 2 — ClaimsSecurityContext built from the real `sub` resolves to that subject, not anonymous. This
         // mirrors exactly what HttpSecurityContextFactory.TryCreate does with the principal the JWT Bearer handler
         // produces (raw `sub`, unmapped — ASP.NET Core's JsonWebTokenHandler defaults MapInboundClaims to false).
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", sub!)], "Bearer"));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", sub)], "Bearer"));
         var context = new ClaimsSecurityContext(principal);
         context.Id.Should().Be(sub);
         context.Id.Should().NotBe(AnonymousSecurityContext.AnonymousId);

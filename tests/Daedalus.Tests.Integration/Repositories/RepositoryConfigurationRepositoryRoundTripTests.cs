@@ -150,7 +150,7 @@ public sealed class RepositoryConfigurationRepositoryRoundTripTests(PostgresFixt
 
         var reloaded = (await Repository().GetByIdAsync(stored.Id, CancellationToken.None)).Value;
         reloaded.LastUsedAt.Should().NotBeNull();
-        reloaded.LastUsedAt!.Value.Should().BeCloseTo(read.LastUsedAt!.Value, TimeSpan.FromMilliseconds(1));
+        reloaded.LastUsedAt.Value.Should().BeCloseTo(read.LastUsedAt.Value, TimeSpan.FromMilliseconds(1));
     }
 
     /// <summary>

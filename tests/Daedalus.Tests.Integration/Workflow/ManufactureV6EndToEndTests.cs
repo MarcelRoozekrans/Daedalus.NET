@@ -124,7 +124,7 @@ public sealed class ManufactureV6EndToEndTests(PostgresFixture fixture)
             host.Publisher.LastBody.Should().Contain("Approved at the gate by a-admin", "the resuming principal, recorded by B1 step 2a, names the approver")
                 .And.Contain(runId.ToString()).And.Contain("## Agent-written summary")
                 .And.Contain(Summary, "the body quotes implement's own summary, not the placeholder for a missing one");
-            done.LastResume!.By!.Id.Should().Be("a-admin");
+            done.LastResume!.By.Id.Should().Be("a-admin");
 
             // The ledger carry from B1: the approver is the real caller principal, roles and all, not only its id.
             done.LastResume.By.Roles.Should().Equal(["admin"], "the resume records the caller's own roles");
@@ -292,7 +292,7 @@ public sealed class ManufactureV6EndToEndTests(PostgresFixture fixture)
             {
                 var result = messages.OfType<FunctionResultContent>().FirstOrDefault(r => string.Equals(r.CallId, id, StringComparison.Ordinal));
                 result.Should().NotBeNull($"the model's '{toolName}' call '{id}' must have been answered before the model was asked again");
-                results.Add(result!.Result?.ToString() ?? "");
+                results.Add(result.Result?.ToString() ?? "");
             }
 
             return [.. results];

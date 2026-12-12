@@ -56,7 +56,7 @@ public sealed class PostgresConversationMapTests(PostgresFixture fixture) : IAsy
         result.IsSuccess.Should().BeTrue();
         var loaded = result.Value;
         loaded.Should().NotBeNull();
-        loaded!.ChannelId.Should().Be("telegram");
+        loaded.ChannelId.Should().Be("telegram");
         loaded.ConversationId.Should().Be(new ConversationId("482910337"));
         loaded.SessionId.Should().Be(new SessionId(_sessionId));
         loaded.AgentId.Should().Be(new AgentId(_agentId));
@@ -89,7 +89,7 @@ public sealed class PostgresConversationMapTests(PostgresFixture fixture) : IAsy
 
         var result = await map.GetAsync("telegram", conversationId, CancellationToken.None);
         result.Value.Should().NotBeNull();
-        result.Value!.SessionId.Should().Be(secondSessionId, "the second bind's values must win");
+        result.Value.SessionId.Should().Be(secondSessionId, "the second bind's values must win");
         result.Value.AgentId.Should().Be(secondAgentId);
         result.Value.LastActivityAt.Should().Be(secondActivityAt);
     }
@@ -113,9 +113,9 @@ public sealed class PostgresConversationMapTests(PostgresFixture fixture) : IAsy
         var consoleResult = await map.GetAsync("console", conversationId, CancellationToken.None);
 
         telegramResult.Value.Should().NotBeNull();
-        telegramResult.Value!.SessionId.Should().Be(telegramSessionId);
+        telegramResult.Value.SessionId.Should().Be(telegramSessionId);
         consoleResult.Value.Should().NotBeNull();
-        consoleResult.Value!.SessionId.Should().Be(consoleSessionId);
+        consoleResult.Value.SessionId.Should().Be(consoleSessionId);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class PostgresConversationMapTests(PostgresFixture fixture) : IAsy
 
         var consoleResult = await map.GetAsync("console", conversationId, CancellationToken.None);
         consoleResult.Value.Should().NotBeNull("unbinding telegram must not delete console's identically-named conversation");
-        consoleResult.Value!.SessionId.Should().Be(consoleSessionId);
+        consoleResult.Value.SessionId.Should().Be(consoleSessionId);
     }
 
     [Fact]
@@ -202,6 +202,6 @@ public sealed class PostgresConversationMapTests(PostgresFixture fixture) : IAsy
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeNull("a binding keyed on .Value must be found via the struct's default, too");
-        result.Value!.SessionId.Should().Be(new SessionId(_sessionId));
+        result.Value.SessionId.Should().Be(new SessionId(_sessionId));
     }
 }

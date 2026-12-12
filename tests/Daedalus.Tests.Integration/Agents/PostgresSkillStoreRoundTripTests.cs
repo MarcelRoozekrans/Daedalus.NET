@@ -71,8 +71,8 @@ public sealed class PostgresSkillStoreRoundTripTests(PostgresFixture fixture) : 
 
         loaded.Should().BeEquivalentTo(skill, options => options.ComparingByMembers<Skill>());
         loadedVersion.Should().BeEquivalentTo(version, options => options.ComparingByMembers<SkillVersion>());
-        loaded!.UpdatedAt.Kind.Should().Be(DateTimeKind.Utc);
-        loadedVersion!.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
+        loaded.UpdatedAt.Kind.Should().Be(DateTimeKind.Utc);
+        loadedVersion.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
         (await sql.VersionExistsAsync("release", "hash-1", CancellationToken.None)).Should().BeTrue();
         (await sql.VersionExistsAsync("release", "hash-2", CancellationToken.None)).Should().BeFalse();
     }

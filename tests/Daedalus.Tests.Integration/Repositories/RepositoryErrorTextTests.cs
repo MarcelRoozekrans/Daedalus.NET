@@ -111,7 +111,7 @@ public sealed class RepositoryErrorTextTests(PostgresFixture fixture)
             .Concat(_analysisLog.Entries).Should()
             .ContainSingle(e => e.Level == LogLevel.Error).Subject;
         logged.Exception.Should().NotBeNull();
-        logged.Exception!.GetBaseException().Should().BeOfType<SecretDbException>();
+        logged.Exception.GetBaseException().Should().BeOfType<SecretDbException>();
     }
 
     /// <summary>

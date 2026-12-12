@@ -61,7 +61,7 @@ public sealed class ManufactureSeamEndToEndTests(PostgresFixture fixture)
             var parked = await WaitForAsync(host, runId, r => r.Status == WorkflowStatus.Awaiting, "parked at the gate");
 
             parked.Manifest.Should().NotBeNull("a run started through ManufactureRunStarter is always pinned");
-            parked.Manifest!.Documents.Should().ContainKey(ManufactureRunStarter.StandingInstructionsDocument)
+            parked.Manifest.Documents.Should().ContainKey(ManufactureRunStarter.StandingInstructionsDocument)
                 .WhoseValue.Should().Be(StandingInstructions, "the file's text at start is what the run pins");
             host.Runtime.TaskFor("implement").Should().Contain(StandingInstructions.TrimEnd(),
                 "implement is meant to follow the pinned instructions");
@@ -219,8 +219,8 @@ public sealed class ManufactureSeamEndToEndTests(PostgresFixture fixture)
         while (DateTime.UtcNow < deadline);
 
         run.Should().NotBeNull();
-        until(run!).Should().BeTrue(
-            $"the run should have {what}, but stopped with status {run!.Status} at '{run.CurrentNode}', last error: {run.LastError}");
+        until(run).Should().BeTrue(
+            $"the run should have {what}, but stopped with status {run.Status} at '{run.CurrentNode}', last error: {run.LastError}");
         return run;
     }
 

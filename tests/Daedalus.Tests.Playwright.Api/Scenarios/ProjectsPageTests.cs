@@ -90,7 +90,7 @@ public class ProjectsPageTests : ApiTestBase
 
         // Assert
         project.Should().NotBeNull("Project details should be returned");
-        project!.Id.Should().Be(projectId);
+        project.Id.Should().Be(projectId);
         project.ProjectName.Should().NotBeNullOrEmpty();
     }
 
@@ -108,7 +108,7 @@ public class ProjectsPageTests : ApiTestBase
 
         // Assert
         project.Should().NotBeNull();
-        project!.Tasks.Should().NotBeNull();
+        project.Tasks.Should().NotBeNull();
         project.Tasks.Should().HaveCountGreaterThanOrEqualTo(2, "Seeded project has 2 tasks");
     }
 
@@ -172,7 +172,7 @@ public class ProjectsPageTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result!.Page.Should().Be(1);
+        result.Page.Should().Be(1);
         result.PageSize.Should().Be(1);
     }
 

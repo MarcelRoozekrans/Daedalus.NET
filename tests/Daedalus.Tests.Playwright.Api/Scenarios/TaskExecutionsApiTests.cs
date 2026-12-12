@@ -77,7 +77,7 @@ public class TaskExecutionsApiTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result!.Page.Should().Be(1);
+        result.Page.Should().Be(1);
         result.PageSize.Should().Be(5);
     }
 
@@ -92,7 +92,7 @@ public class TaskExecutionsApiTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result!.Page.Should().Be(1);
+        result.Page.Should().Be(1);
         result.PageSize.Should().Be(5);
     }
 
@@ -179,7 +179,7 @@ public class TaskExecutionsApiTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result!.Items.Should().NotBeNull();
+        result.Items.Should().NotBeNull();
         result.Page.Should().BeGreaterThanOrEqualTo(1);
         result.PageSize.Should().BeGreaterThan(0);
     }

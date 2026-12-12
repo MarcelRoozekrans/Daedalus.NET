@@ -110,7 +110,7 @@ public sealed class RepositoriesEndpointsIntegrationTests : IAsyncLifetime
         var dto = result.Result.Should().BeOfType<Ok<RepositoryConfigurationDto>>().Subject.Value;
         dto.Should().NotBeNull();
         // Red: map Name from entity.Url in MapToDto.
-        dto!.Name.Should().Be("Found Repo");
+        dto.Name.Should().Be("Found Repo");
     }
 
     [Fact(Timeout = 5000)]
@@ -380,7 +380,7 @@ public sealed class RepositoriesEndpointsIntegrationTests : IAsyncLifetime
         var response = result.Result.Should().BeOfType<Ok<TestConnectionResponse>>().Subject.Value;
         response.Should().NotBeNull();
         // Red: Connected false in the success body of TestRepositoryConnection.
-        response!.Connected.Should().BeTrue();
+        response.Connected.Should().BeTrue();
         // Red: a constant Message in place of the tester's message in the success body.
         response.Message.Should().Be("Connection successful");
     }

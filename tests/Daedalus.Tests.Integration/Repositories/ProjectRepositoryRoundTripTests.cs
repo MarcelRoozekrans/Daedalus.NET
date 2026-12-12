@@ -59,7 +59,7 @@ public sealed class ProjectRepositoryRoundTripTests(PostgresFixture fixture) : I
         loaded.RowVersion.Should().NotBe(0u);
         loaded.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
         withTasks.Should().BeEquivalentTo(Expected(project, [older, newer]), Members);
-        withTasks!.Tasks.Select(t => t.TaskId).Should().Equal("TASK-1", "TASK-2");
+        withTasks.Tasks.Select(t => t.TaskId).Should().Equal("TASK-1", "TASK-2");
         total.Should().Be(1);
         page.Should().ContainSingle().Which.Should().BeEquivalentTo(Expected(project, [older, newer]), Members);
         page[0].Tasks.Select(t => t.TaskId).Should().Equal("TASK-1", "TASK-2");

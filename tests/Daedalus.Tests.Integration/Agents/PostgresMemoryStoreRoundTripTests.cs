@@ -83,7 +83,7 @@ public sealed class PostgresMemoryStoreRoundTripTests(PostgresFixture fixture) :
         var loaded = await sql.FindAsync(memory.Id, CancellationToken.None);
 
         loaded.Should().BeEquivalentTo(memory, options => options.ComparingByMembers<AgentMemory>());
-        loaded!.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
+        loaded.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
         loaded.UpdatedAt.Kind.Should().Be(DateTimeKind.Utc);
         loaded.LastRecalledAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
     }

@@ -117,7 +117,7 @@ public sealed class RunHubTests(PostgresFixture fixture)
 
         var moved = await ReadUntilAsync(received.Reader, m => m.Id == runId && !string.Equals(m.Status, "Awaiting", StringComparison.Ordinal));
         moved.Should().NotBeNull("a change of the resumed run should reach the developer within 10 s");
-        moved!.CurrentNode.Should().NotBeNullOrEmpty();
+        moved.CurrentNode.Should().NotBeNullOrEmpty();
     }
 
     /// <summary>

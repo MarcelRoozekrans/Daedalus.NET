@@ -93,8 +93,8 @@ public sealed class RunViewStepsAndReviewVisitsTests(PostgresFixture fixture)
         while (DateTime.UtcNow < deadline);
 
         run.Should().NotBeNull();
-        until(run!).Should().BeTrue(
-            $"the run should have {what}, but stopped with status {run!.Status} at '{run.CurrentNode}', last error: {run.LastError}");
+        until(run).Should().BeTrue(
+            $"the run should have {what}, but stopped with status {run.Status} at '{run.CurrentNode}', last error: {run.LastError}");
     }
 
     /// <summary>

@@ -81,7 +81,7 @@ public sealed class ScheduledRunExecutionStoreRoundTripTests(PostgresFixture fix
             "telegram", "482910337", "schedule:daily-digest", ["reader", "digest"], attempts: 1,
             lastError: "channel adapter unreachable", createdAt: created, updatedAt: created.AddMinutes(3));
         loaded.Should().BeEquivalentTo(expected, Members);
-        loaded!.OccurrenceAt.Kind.Should().Be(DateTimeKind.Utc);
+        loaded.OccurrenceAt.Kind.Should().Be(DateTimeKind.Utc);
         loaded.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
         loaded.UpdatedAt.Kind.Should().Be(DateTimeKind.Utc);
         (await ScalarAsync<string>("""SELECT "Roles" FROM "ScheduledRunExecutions" """)).Should().Be("reader,digest");
@@ -112,7 +112,7 @@ public sealed class ScheduledRunExecutionStoreRoundTripTests(PostgresFixture fix
         var loaded = await Store().FindAsync(id, default);
 
         loaded.Should().NotBeNull();
-        loaded!.Id.Should().Be(id);
+        loaded.Id.Should().Be(id);
         loaded.Step.Should().Be(RunStep.Writer);
         loaded.FailedAtStep.Should().BeNull();
         loaded.Findings.Should().Be("f");
