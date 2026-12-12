@@ -118,7 +118,8 @@ public static class AspireExtensions
     /// <summary>
     ///     Adds the <see cref="NpgsqlDataSource"/> and the <see cref="DaedalusDb"/> the ZeroAlloc.ORM stores open their
     ///     connections from, on the connection string named <paramref name="connectionStringKey"/>, else
-    ///     <paramref name="fallbackConnectionString"/>, else <see cref="DatabaseSettings.GetDefaultConnectionString"/>.
+    ///     <paramref name="fallbackConnectionString"/>, else a connection string built from <see cref="DatabaseSettings.PasswordSettingKey"/>;
+    ///     throws when neither is configured.
     /// </summary>
     public static IServiceCollection AddApplicationDatabase(
         this IServiceCollection services,
@@ -126,8 +127,9 @@ public static class AspireExtensions
         string connectionStringKey = "DefaultConnection",
         string? fallbackConnectionString = null)
     {
-        fallbackConnectionString ??= DatabaseSettings.GetDefaultConnectionString();
-        var connectionString = configuration.GetConnectionString(connectionStringKey) ?? fallbackConnectionString;
+        var connectionString = configuration.GetConnectionString(connectionStringKey)
+            ?? fallbackConnectionString
+            ?? DatabaseSettings.ResolveConnectionString(configuration, connectionStringKey);
 
         // The stores open their connections from one data source. TryAdd, as AddDaedalusAgents' registration is, so the
         // workflow poller and the stores share this one instance whichever call runs first (ruling R4). A factory, so

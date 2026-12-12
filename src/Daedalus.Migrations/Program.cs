@@ -17,7 +17,7 @@ try
 {
     var logger = host.Services.GetRequiredService<ILogger<Program>>();
     // The key must match the Aspire database resource name.
-    var connectionString = builder.Configuration.GetConnectionString("daedalus") ?? DatabaseSettings.GetDefaultConnectionString();
+    var connectionString = DatabaseSettings.ResolveConnectionString(builder.Configuration, "daedalus");
 
     // One connection for all steps, in one process: the history-table upgrade, then Daedalus' own migration
     // source, then the workflow engine's. Daedalus' source adopts an EF Core database at its frozen head, builds
