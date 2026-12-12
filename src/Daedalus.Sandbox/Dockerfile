@@ -1,6 +1,6 @@
 # Build context: the repository root. Dockerfile.dockerignore next to this file allow-lists what the build stage needs.
 # The build stage publishes the host as a Native AOT binary, phase 3.1, which links with clang against zlib.
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101 AS build
 # The version stamped into the binary, passed by CI from GitVersion. 0.0.0 marks an image built outside CI
 # (docs/release.md).
 ARG APP_VERSION=0.0.0
@@ -19,7 +19,7 @@ RUN dotnet publish src/Daedalus.Sandbox/Daedalus.Sandbox.csproj -c Release -r li
 
 # Runtime: the SDK, because a run builds, restores and tests inside it; the native host itself needs no .NET runtime.
 # Nothing here is a secret.
-FROM mcr.microsoft.com/dotnet/sdk:11.0.100
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101
 # The pinned RoslynCodeLens server is a net10.0 tool. Its MSBuildLocator only registers an SDK that its own runtime can
 # load, so with SDK 11 alone it finds no MSBuild and every run fails with "failed to start Roslyn". The SDK 10 image's
 # sdk, shared frameworks, packs, manifests and templates therefore come over next to SDK 11; their folders are versioned,

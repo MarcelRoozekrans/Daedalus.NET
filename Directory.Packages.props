@@ -30,6 +30,10 @@
          2.5.303). It is transitive: Aspire.Hosting → StreamJsonRpc 2.25.29, which still asks for 2.5.302, so the pin
          lifts it under CentralPackageTransitivePinningEnabled. Drop it once StreamJsonRpc depends on a fixed version. -->
     <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <!-- Microsoft.Bcl.Cryptography 10.0.2 → 10.0.16 for GHSA-jhxf-6qff-p2jg. It is transitive: the unit test project
+         resolves 10.0.2 through a package that has not moved yet, so the pin lifts it under
+         CentralPackageTransitivePinningEnabled. Drop it once that parent depends on a patched version. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 
     <!-- OpenTelemetry 1.15.0 → 1.17.0 -->
     <PackageVersion Include="OpenTelemetry" Version="1.17.0" />
@@ -41,7 +45,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.17.0" />
 
     <!-- OpenAPI (10.0.3 → 10.0.12 fixes Microsoft.OpenApi 2.0.0; 10.0.13 and 10.0.14 with the ASP.NET Core family below) -->
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
 
     <!-- Testcontainers 4.10.0 → 4.14.0 (SSH.NET) -->
     <PackageVersion Include="Testcontainers" Version="4.17.0" />
@@ -268,18 +272,19 @@
          10.0.12 → 10.0.13, the whole family with OpenAPI: CVE-2026-70159 in SignalR.Common, which SignalR.Client
          brings in, and CVE-2026-102870 and CVE-2026-96230 in Components.WebAssembly.Server.
          10.0.13 → 10.0.14, the whole family with OpenAPI: GHSA-g27p-qf6j-c96c in Components.WebAssembly.Server,
-         which NU1903 turns into a restore error. -->
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.14" />
+         which NU1903 turns into a restore error.
+         10.0.14 → 10.0.16, the whole family: GHSA-rqwp-67g9-2w53 in Microsoft.Extensions.Validation 10.0.14. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <!-- On every bump of WebAssembly.Authentication: re-check that its AuthenticationService.js still stores the OIDC
          user in sessionStorage under the 'oidc.user:' prefix. Daedalus.Web/wwwroot/js/session.js clears that prefix
          when a session expires; a changed store would leave the stored user in place without failing any test. -->
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <!-- Phase 2.12: the console's live connection to /hubs/workflow-runs. -->
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <PackageVersion Include="Radzen.Blazor" Version="8.7.5" />
     <PackageVersion Include="Scalar.AspNetCore" Version="2.12.50" />
 
@@ -302,21 +307,22 @@
          goes with it: DependencyInjection 10.0.15 depends on it at >= 10.0.15.
          10.0.14 → 10.0.15 for Configuration.Binder, Hosting.Abstractions, Http, Logging.Abstractions and Options:
          floors set by Thalos.NET 0.21.1 and its family, the same packages as for 10.0.14 above. Configuration and
-         Logging go with them: Configuration.Binder and Http 10.0.15 depend on them at >= 10.0.15. -->
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.15" />
+         Logging go with them: Configuration.Binder and Http 10.0.15 depend on them at >= 10.0.15.
+         10.0.14 and 10.0.15 → 10.0.16, the whole family: GHSA-jhxf-6qff-p2jg and GHSA-rqwp-67g9-2w53. -->
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <!-- 10.3.0 → 10.10.0: floor set by Aspire.Hosting.Testing 13.6.5 -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
 
     <!-- Libraries -->
     <PackageVersion Include="Cronos" Version="0.13.0" />

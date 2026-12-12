@@ -44,7 +44,7 @@ counter and its baseline, live-run and measure scripts). `BenchmarkDotNet.Artifa
 
 ## Build and test
 
-SDK: `global.json` pins `11.0.100` with `rollForward: disable`, so exactly that SDK builds the repo; 10.0.4xx
+SDK: `global.json` pins `11.0.101` with `rollForward: disable`, so exactly that SDK builds the repo; 10.0.4xx
 SDKs cannot. There is no other `global.json`. Runtimes: `Daedalus.Tests.Unit`, `.Integration`, `.Playwright.*` and
 `.NativeApiHost` target `net11.0`. `Daedalus.Tests.Unit.Domain`, `.Application` and `.Infrastructure` multi-target
 `net10.0;net11.0`, so they also need the .NET 10 runtime. `benchmarks/Daedalus.Benchmarks` targets `net10.0` only,
@@ -88,7 +88,7 @@ rule of 80 percent: hand-written code measures 75.9 percent, and raising it is t
 `eng/aot/count-warnings.sh --target $TARGET --check` for Api, Cli, Migrations, Sandbox and Web: see the Native AOT rule
 below before running it locally.
 
-Inner loop, verified locally with SDK 11.0.100: build the solution in `Release` as CI does, because a Debug solution
+Inner loop, verified locally with SDK 11.0.101: build the solution in `Release` as CI does, because a Debug solution
 build fails in `Daedalus.Tests.NativeApiHost` on a scoped-css bundle error, tracked in #455. Then run one
 test project.
 
