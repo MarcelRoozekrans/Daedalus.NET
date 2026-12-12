@@ -179,8 +179,9 @@
          1.4.1 → 1.4.2: floor set by Minos.NET 1.1.0.
          1.4.2 → 1.4.4: floor set by Thalos.NET.Abstractions 0.18.0.
          1.4.4 → 1.4.5: floor set by Thalos.NET.Abstractions 0.19.0.
-         1.4.5 → 1.5.0: floor set by Rag.NET.Abstractions 1.8.2, via Thalos.NET.Memory.RagNet 0.21.1. -->
-    <PackageVersion Include="ZeroAlloc.Results" Version="1.5.1" />
+         1.4.5 → 1.5.0: floor set by Rag.NET.Abstractions 1.8.2, via Thalos.NET.Memory.RagNet 0.21.1.
+         1.5.1 → 2.0.0: floor set by Thalos.NET.Abstractions 0.22.0. -->
+    <PackageVersion Include="ZeroAlloc.Results" Version="2.0.0" />
     <!-- Phase 2.11: the generated GitHub and Azure DevOps clients. The source generator ships inside ZeroAlloc.Rest;
          the standalone ZeroAlloc.Rest.Generator package exists only for old direct references, so it is not used.
          3.3.2 → 3.3.3: floor set by Minos.NET.SystemOne 1.1.0.
@@ -291,7 +292,8 @@
     <!-- Data. Microsoft.EntityFrameworkCore, .Design, .InMemory, .Relational and Npgsql.EntityFrameworkCore.PostgreSQL
          removed with EF Core in phase 3.5: the data layer runs on ZeroAlloc.ORM over Npgsql. -->
     <!-- 10.0.1 → 10.0.3: floor set by Rag.NET.VectorStores.PgVector 0.1.0 (via Thalos.NET.Memory.RagNet) -->
-    <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <!-- 10.0.4 → 11.0.0: floor set by Thalos.NET.Workflow.Orm 0.22.0 -->
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
 
     <!-- Microsoft.Extensions.* (10.0.12: transitive-pinning floor set by Thalos.NET.Abstractions 0.5.0 / Microsoft.Extensions.AI 10.10 / ModelContextProtocol 2.2 / Aspire 13.6.5) -->
     <!-- 10.0.12 → 10.0.13: floor set by Microsoft.AspNetCore.Components.WebAssembly and SignalR.Client 10.0.13.
@@ -308,21 +310,24 @@
          10.0.14 → 10.0.15 for Configuration.Binder, Hosting.Abstractions, Http, Logging.Abstractions and Options:
          floors set by Thalos.NET 0.21.1 and its family, the same packages as for 10.0.14 above. Configuration and
          Logging go with them: Configuration.Binder and Http 10.0.15 depend on them at >= 10.0.15.
-         10.0.14 and 10.0.15 → 10.0.16, the whole family: GHSA-jhxf-6qff-p2jg and GHSA-rqwp-67g9-2w53. -->
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+         10.0.14 and 10.0.15 → 10.0.16, the whole family: GHSA-jhxf-6qff-p2jg and GHSA-rqwp-67g9-2w53.
+         10.0.16 → 11.0.0, the whole family: floors set by OpenTelemetry 1.21.0, whose Logging.Configuration 11.0.0
+         needs Configuration.Binder and Logging at >= 11.0.0, and by Thalos.NET.Workflow.Orm 0.22.0. The app targets
+         net11.0, so the family moves to the matching major together. -->
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
     <!-- 10.3.0 → 10.10.0: floor set by Aspire.Hosting.Testing 13.6.5 -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.0" />
 
     <!-- Libraries -->
     <PackageVersion Include="Cronos" Version="0.13.0" />
