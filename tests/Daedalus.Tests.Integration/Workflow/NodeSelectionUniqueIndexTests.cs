@@ -8,6 +8,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Minos;
+using IDecisionClient = Minos.IDecisionClient;
 using Thalos;
 using Thalos.Runtime;
 using Thalos.Tools;

@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Minos;
+using IDecisionClient = Minos.IDecisionClient;
 using Npgsql;
 using Thalos;
 using Thalos.Runtime;
