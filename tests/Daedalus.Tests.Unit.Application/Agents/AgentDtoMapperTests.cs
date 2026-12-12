@@ -143,7 +143,7 @@ public sealed class AgentDtoMapperTests
         var recalled = AgentDtoMapper.ToDto(new MemoryRecalledEvent(Session, Turn, [id, MemoryId.New()], 180));
         recalled.Kind.Should().Be(AgentEventKinds.MemoryRecalled);
         recalled.Memory.Should().BeEquivalentTo(new { Count = 2, Chars = 180 });
-        recalled.Memory!.Ids.Should().HaveCount(2).And.Contain(id.ToString());
+        recalled.Memory.Ids.Should().HaveCount(2).And.Contain(id.ToString());
 
         var stored = AgentDtoMapper.ToDto(new MemoryStoredEvent(Session, Turn, id, "fact", true));
         stored.Kind.Should().Be(AgentEventKinds.MemoryStored);
