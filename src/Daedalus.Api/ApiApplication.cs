@@ -188,8 +188,8 @@ public sealed class ApiApplication
                 }
                 else if (builder.Environment.IsDevelopment())
                 {
-                    // Development: allow localhost on common ports
-                    policy.AllowAnyOrigin()
+                    // Development: allow a page served from this machine, on any port
+                    policy.SetIsOriginAllowed(origin => Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback)
                         .AllowAnyMethod()
                         .AllowAnyHeader();
                 }

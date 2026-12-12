@@ -558,6 +558,11 @@ The **API** and **CLI** projects each have their own `appsettings.json`. The API
 ```
 
 > When running via Aspire, connection strings are injected automatically and override these defaults.
+>
+> The code has no built-in database password. A host with no `ConnectionStrings:daedalus` falls back to local
+> defaults plus the `Database:Password` setting and throws, naming both, when that is missing too. Set it once with
+> the `Database__Password` environment variable, or `dotnet user-secrets set "Database:Password" "<your local password>"`
+> in a project that has user secrets (Api, Cli).
 
 #### LLM Provider Configuration
 
