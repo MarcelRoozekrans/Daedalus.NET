@@ -1,6 +1,6 @@
 # Multi-stage build for Daedalus.Api - Optimized for Kubernetes
 # Stage 1: Build with SDK. Both base stages are pinned to amd64, because the publish below targets linux-musl-x64. The native publish links with clang against zlib; the Alpine SDK is musl.
-FROM --platform=linux/amd64 mcr.microsoft.com/dotnet/sdk:11.0.100-alpine3.24 AS build
+FROM --platform=linux/amd64 mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS build
 RUN apk add --no-cache clang build-base zlib-dev
 # The version stamped into the assemblies (AssemblyVersion/FileVersion/InformationalVersion), passed
 # by CI from GitVersion. 0.0.0 marks an image built outside CI (docs/release.md).
