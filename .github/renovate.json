@@ -49,6 +49,13 @@
       "automerge": false
     },
     {
+      "description": "Intentional .NET 10 pins, not leftovers. The workflows install the .NET 10 runtime next to the SDK for the net10.0 test targets; the sandbox image copies the SDK 10 MSBuild next to SDK 11 for the net10.0 RoslynCodeLens server",
+      "matchPackagePatterns": ["^dotnet-sdk$", "^mcr.microsoft.com/dotnet/sdk$"],
+      "matchFileNames": [".github/workflows/**", "src/Daedalus.Sandbox/Dockerfile"],
+      "matchCurrentVersion": "/^10\\./",
+      "enabled": false
+    },
+    {
       "description": "Group test framework updates",
       "groupName": "Test frameworks",
       "matchManagers": ["nuget"],
