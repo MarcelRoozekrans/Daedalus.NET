@@ -51,6 +51,9 @@ public sealed class DaedalusAgentsRegistrationTests
             ["Thalos:Squad:FallbackAgentName"] = "Daedalus Assistant",
             // Required by ValidateTurnBudgets in either engine mode.
             ["Thalos:Workflow:TurnBudgets:Default"] = "875000",
+            // The registration reads the database connection string, and the repository has no built-in password: a
+            // string without a secret is enough, nothing connects while the container is only built.
+            ["ConnectionStrings:daedalus"] = "Host=localhost;Database=daedalus_unit",
         };
         foreach (var (key, value) in extra)
         {
