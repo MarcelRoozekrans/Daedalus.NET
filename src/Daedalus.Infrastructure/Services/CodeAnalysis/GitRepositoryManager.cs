@@ -421,6 +421,32 @@ public sealed partial class GitRepositoryManager(ILogger<GitRepositoryManager> l
     }
 
     /// <summary>
+    ///     The absolute path of the git executable, found once on PATH, so the process start does not depend on a
+    ///     relative lookup from the working directory. Falls back to the bare name when PATH holds no git, so the start
+    ///     fails with the usual "not found" error.
+    /// </summary>
+    private static readonly Lazy<string> GitExecutable = new(() =>
+    {
+        var fileName = OperatingSystem.IsWindows() ? "git.exe" : "git";
+        var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!Path.IsPathRooted(directory))
+            {
+                continue;
+            }
+
+            var candidate = Path.Combine(directory, fileName);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return fileName;
+    });
+
+    /// <summary>
     ///     Executes a git command as a child process with a configurable timeout.
     /// </summary>
     private static async Task<CommandExecutionResult> RunGitAsync(
@@ -431,7 +457,7 @@ public sealed partial class GitRepositoryManager(ILogger<GitRepositoryManager> l
     {
         var psi = new ProcessStartInfo
         {
-            FileName = "git",
+            FileName = GitExecutable.Value,
             Arguments = arguments,
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
