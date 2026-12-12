@@ -75,14 +75,24 @@ public sealed class AlwaysAuthenticatedStateProvider(IJSRuntime js) : Authentica
 
     private async Task<AuthenticationState> CreateAsync(bool watch)
     {
-        if (watch)
+        string? stored = null;
+        try
         {
-            _self = DotNetObjectReference.Create(this);
-            _module = await js.InvokeAsync<IJSObjectReference>("import", "./js/test-roles.js");
-            _watcher = await _module.InvokeAsync<IJSObjectReference>("watchRoles", _self, RolesKey);
+            if (watch)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _module = await js.InvokeAsync<IJSObjectReference>("import", "./js/test-roles.js");
+                _watcher = await _module.InvokeAsync<IJSObjectReference>("watchRoles", _self, RolesKey);
+            }
+
+            stored = await js.InvokeAsync<string?>("localStorage.getItem", RolesKey);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // The browser would not give the roles, or would not watch them: the user is signed in with the default
+            // roles, and a write to the key from another page is not followed. A test that needs either sees it at once.
         }
 
-        var stored = await js.InvokeAsync<string?>("localStorage.getItem", RolesKey);
         var roles = string.IsNullOrWhiteSpace(stored)
             ? DefaultRoles
             : stored.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);

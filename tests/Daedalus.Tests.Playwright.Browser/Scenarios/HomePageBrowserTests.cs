@@ -37,7 +37,7 @@ public class HomePageBrowserTests : BrowserTestBase
     }
 
     /// <summary>Answers the run list whose query contains <paramref name="filter"/>, such as <c>status=Failed</c>, with <paramref name="fulfil"/>.</summary>
-    private Task RouteRunListAsync(string filter, Func<IRoute, Task> fulfil) =>
+    private Task<IAsyncDisposable> RouteRunListAsync(string filter, Func<IRoute, Task> fulfil) =>
         Page.RouteAsync(
             url => url.Contains("/api/workflow-runs?", StringComparison.Ordinal) && url.Contains(filter, StringComparison.Ordinal),
             fulfil);

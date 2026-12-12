@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Thalos;
 using Thalos.Workflow;
 
 namespace Daedalus.Agents.Workflow;
@@ -216,7 +217,7 @@ internal sealed class ReviewHandoffWorkflowStore(
             var breach = DescribeKeyLimitBreach(run, authored.Variables);
             if (breach is not null)
             {
-                await FailAsync(runId, breach, ct).ConfigureAwait(false);
+                await FailAsync(runId, seq, breach, null, ct).ConfigureAwait(false);
                 return;
             }
         }
@@ -230,7 +231,7 @@ internal sealed class ReviewHandoffWorkflowStore(
             var recorded = await _responses.RecordAsync(runId, seq, run.CurrentNode, run.StartedBy?.Id, response, ct).ConfigureAwait(false);
             if (recorded.IsFailure)
             {
-                await FailAsync(runId, recorded.Error, ct).ConfigureAwait(false);
+                await FailAsync(runId, seq, recorded.Error, null, ct).ConfigureAwait(false);
                 return;
             }
         }
@@ -275,11 +276,12 @@ internal sealed class ReviewHandoffWorkflowStore(
     ///     has already returned, so a read that fails is logged there rather than reported as a failed dispatch.
     ///     </para>
     /// </remarks>
-    public override async ValueTask FailAsync(Guid runId, string errorMessage, CancellationToken ct)
+    public override async ValueTask<bool> FailAsync(Guid runId, long expectedSeq, string errorMessage, TurnUsage? usage, CancellationToken ct)
     {
         _usage.Forget(runId);
-        await Inner.FailAsync(runId, errorMessage, ct).ConfigureAwait(false);
+        var failed = await Inner.FailAsync(runId, expectedSeq, errorMessage, usage, ct).ConfigureAwait(false);
         await _usage.SettleAfterFailAsync(Inner, runId).ConfigureAwait(false);
+        return failed;
     }
 
     /// <summary>

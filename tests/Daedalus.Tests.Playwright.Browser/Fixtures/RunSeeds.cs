@@ -78,7 +78,8 @@ public sealed class RunSeeds(IWorkflowStore store, IServiceScopeFactory scopes)
     public async Task SeedAsync(CancellationToken ct)
     {
         Failed = await StartAsync("e2e-failed", ct).ConfigureAwait(false);
-        await store.FailAsync(Failed, "The publish step failed.", ct).ConfigureAwait(false);
+        var failing = (await store.FindAsync(Failed, ct).ConfigureAwait(false))!;
+        await store.FailAsync(Failed, failing.CurrentSeq, "The publish step failed.", null, ct).ConfigureAwait(false);
 
         Succeeded = await StartAsync("e2e-succeeded", ct).ConfigureAwait(false);
         await CompleteAsync(

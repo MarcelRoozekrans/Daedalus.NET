@@ -28,6 +28,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Minos;
+using IDecisionClient = Minos.IDecisionClient;
 using Minos.SystemOne;
 using Npgsql;
 using Thalos;

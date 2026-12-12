@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using AwesomeAssertions.Execution;
 using Daedalus.Agents.Workflow;
@@ -134,7 +133,7 @@ public sealed class WorkflowOutboxDispatchEndToEndTests(PostgresFixture fixture)
     }
 
     /// <summary>The literal of Thalos' <c>OrmWorkflowJsonGoldenTests.The_dispatch_payload_bytes_are_as_before</c>.</summary>
-    private const string GoldenPayload = """{"RunId":"0f8fad5b-d9cb-469f-a165-70867728950e","Seq":7,"Node":"review"}""";
+    private static ReadOnlySpan<byte> GoldenPayload => """{"RunId":"0f8fad5b-d9cb-469f-a165-70867728950e","Seq":7,"Node":"review"}"""u8;
 
     private static readonly WorkflowDispatchMessage GoldenMessage = new(
         new Guid(0x0f8fad5b, 0xd9cb, 0x469f, 0xa1, 0x65, 0x70, 0x86, 0x77, 0x28, 0x95, 0x0e), 7, "review");
@@ -149,8 +148,8 @@ public sealed class WorkflowOutboxDispatchEndToEndTests(PostgresFixture fixture)
     {
         var written = JsonSerializer.SerializeToUtf8Bytes(GoldenMessage, WorkflowDispatchMessage.JsonTypeInfo);
 
-        written.Should().Equal(Encoding.UTF8.GetBytes(GoldenPayload));
-        WorkflowDispatchOutboxDispatcher.Read(Encoding.UTF8.GetBytes(GoldenPayload)).Should().Be(GoldenMessage);
+        written.Should().Equal(GoldenPayload.ToArray());
+        WorkflowDispatchOutboxDispatcher.Read(GoldenPayload).Should().Be(GoldenMessage);
     }
 
     private static async Task<long> CountRowsAsync(NpgsqlDataSource dataSource, string where)

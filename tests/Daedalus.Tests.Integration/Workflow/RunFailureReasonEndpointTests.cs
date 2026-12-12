@@ -45,7 +45,8 @@ public sealed class RunFailureReasonEndpointTests(PostgresFixture fixture)
 
         var failedId = await StartAsync(client);
         await host.WaitForAsync(failedId, r => r.Status == WorkflowStatus.Awaiting, "parked at the gate");
-        await host.Store.FailAsync(failedId, Reason, CancellationToken.None);
+        var failing = (await host.Store.FindAsync(failedId, CancellationToken.None))!;
+        await host.Store.FailAsync(failedId, failing.CurrentSeq, Reason, null, CancellationToken.None);
 
         var publishedId = await StartAsync(client);
         await host.WaitForAsync(publishedId, r => r.Status == WorkflowStatus.Awaiting, "parked at the gate");

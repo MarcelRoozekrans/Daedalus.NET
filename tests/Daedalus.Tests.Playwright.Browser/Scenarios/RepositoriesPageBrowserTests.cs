@@ -125,7 +125,7 @@ public class RepositoriesPageBrowserTests : BrowserTestBase
     private static readonly Guid ListedId = new(0x6d3f1c2a, 0x5b7e, 0x4f10, 0x9a, 0x2b, 0x3c, 0x4d, 0x5e, 0x6f, 0x7a, 0x8b);
 
     /// <summary>Answers the list on <paramref name="page"/> with one repository, added at <paramref name="createdAt"/>.</summary>
-    private static Task RouteOneRepositoryAsync(IPage page, DateTime createdAt) =>
+    private static Task<IAsyncDisposable> RouteOneRepositoryAsync(IPage page, DateTime createdAt) =>
         page.RouteAsync("**/api/repositories", route => route.FulfillAsync(new RouteFulfillOptions
         {
             Status = 200,
@@ -143,7 +143,7 @@ public class RepositoriesPageBrowserTests : BrowserTestBase
         }));
 
     /// <summary>Refuses <paramref name="method"/> on the listed repository with <paramref name="status"/>.</summary>
-    private Task RefuseWriteAsync(string method, int status) =>
+    private Task<IAsyncDisposable> RefuseWriteAsync(string method, int status) =>
         Page.RouteAsync($"**/api/repositories/{ListedId}", async route =>
         {
             if (string.Equals(route.Request.Method, method, StringComparison.Ordinal))

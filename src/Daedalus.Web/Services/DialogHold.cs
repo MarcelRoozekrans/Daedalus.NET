@@ -10,18 +10,19 @@ namespace Daedalus.Web.Services;
 /// </summary>
 public sealed class DialogHold(IJSRuntime js) : IAsyncDisposable
 {
-    private Task<IJSObjectReference>? _module;
+    private Task<IJSObjectReference?>? _module;
     private bool _held;
 
     /// <summary>Whether the dialog has gone; a held dialog's submit stops when it has.</summary>
     public bool IsDisposed { get; private set; }
 
     /// <summary>Starts loading the module. Called on the dialog's first render; safe to call again.</summary>
-    public void Prepare() => _module ??= js.InvokeAsync<IJSObjectReference>("import", "./js/task-dialog.js").AsTask();
+    public void Prepare() => _module ??= LoadAsync();
 
     /// <summary>
     ///     Stops the dialog from closing. Returns false, and holds nothing, when the dialog has gone, before or while the
-    ///     module loads.
+    ///     module loads. When the module cannot be loaded or called the dialog is left closable, as it is without the
+    ///     module, and the submit goes on: returns true.
     /// </summary>
     public async Task<bool> HoldAsync()
     {
@@ -37,9 +38,23 @@ public sealed class DialogHold(IJSRuntime js) : IAsyncDisposable
             return false;
         }
 
+        if (module is null)
+        {
+            return true;
+        }
+
         // Marked before the call, so a dispose that runs while it is in flight releases it.
         _held = true;
-        await module.InvokeVoidAsync("hold");
+        try
+        {
+            await module.InvokeVoidAsync("hold");
+        }
+        catch (Exception exception) when (IsInteropFailure(exception))
+        {
+            // The window listeners were not installed, so there is nothing to release.
+            _held = false;
+        }
+
         return !IsDisposed;
     }
 
@@ -52,7 +67,19 @@ public sealed class DialogHold(IJSRuntime js) : IAsyncDisposable
         }
 
         _held = false;
-        await (await _module).InvokeVoidAsync("release");
+        if (await _module is not { } module)
+        {
+            return;
+        }
+
+        try
+        {
+            await module.InvokeVoidAsync("release");
+        }
+        catch (Exception exception) when (IsInteropFailure(exception))
+        {
+            // The page or its circuit is gone, and its listeners with it.
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -63,18 +90,40 @@ public sealed class DialogHold(IJSRuntime js) : IAsyncDisposable
         }
 
         IsDisposed = true;
-        if (_module is null)
+        if (_module is null || await _module is not { } module)
         {
             return;
         }
 
-        var module = await _module;
-        if (_held)
+        try
         {
-            _held = false;
-            await module.InvokeVoidAsync("release");
-        }
+            if (_held)
+            {
+                _held = false;
+                await module.InvokeVoidAsync("release");
+            }
 
-        await module.DisposeAsync();
+            await module.DisposeAsync();
+        }
+        catch (Exception exception) when (IsInteropFailure(exception))
+        {
+            // The page or its circuit is gone, and its listeners with it.
+        }
     }
+
+    /// <summary>The module, or null when it cannot be loaded: the dialog then closes as it does without a hold.</summary>
+    private async Task<IJSObjectReference?> LoadAsync()
+    {
+        try
+        {
+            return await js.InvokeAsync<IJSObjectReference>("import", "./js/task-dialog.js");
+        }
+        catch (Exception exception) when (IsInteropFailure(exception))
+        {
+            return null;
+        }
+    }
+
+    private static bool IsInteropFailure(Exception exception) =>
+        exception is JSException or JSDisconnectedException or OperationCanceledException;
 }
