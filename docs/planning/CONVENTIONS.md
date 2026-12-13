@@ -6,7 +6,7 @@
 
 ## Stack
 
-**Language / runtime:** .NET 10 (net10.0), C# 13
+**Language / runtime:** .NET 11 (net11.0) for the apps, `net10.0;net11.0` for the libraries under `src/`, C# 13
 **Package manager:** NuGet, central package management enabled — `Directory.Packages.props` sets `ManagePackageVersionsCentrally=true` and no `PackageReference` in `src/` carries a `Version` attribute
 **Framework:** ASP.NET Core, Blazor WASM, .NET Aspire 13.1
 **Datastore:** PostgreSQL 16 + pgvector

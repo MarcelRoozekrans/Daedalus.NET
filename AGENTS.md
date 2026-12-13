@@ -44,6 +44,10 @@ counter and its baseline, live-run and measure scripts). `BenchmarkDotNet.Artifa
 
 ## Build and test
 
+Target frameworks: the apps (Api, Cli, Migrations, AppHost, Sandbox, Web) target and publish for `net11.0`, the
+framework this repository picks under ADR-251 of the product-line standards. The libraries under `src/` (Domain,
+Application, Infrastructure, Agents, ServiceDefaults) multi-target `net10.0;net11.0`.
+
 SDK: `global.json` pins `11.0.101` with `rollForward: disable`, so exactly that SDK builds the repo; 10.0.4xx
 SDKs cannot. There is no other `global.json`. Runtimes: `Daedalus.Tests.Unit`, `.Integration`, `.Playwright.*` and
 `.NativeApiHost` target `net11.0`. `Daedalus.Tests.Unit.Domain`, `.Application` and `.Infrastructure` multi-target
