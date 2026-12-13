@@ -1354,21 +1354,10 @@ in anything on a hot or frequently called path.
 
 ## ZLinq
 
-`ZLinq` is referenced by `Daedalus.Application` and `Daedalus.Infrastructure`,
-but since phase 2.8 deleted the Ralph pipeline no file under `src/` calls
-`AsValueEnumerable()`; only the benchmarks use it. It is a minor option — reach
-for it in genuinely hot paths, not by default; standard LINQ is used everywhere
-else.
-
-```csharp
-using ZLinq;
-
-var filtered = tasks
-    .AsValueEnumerable()
-    .Where(t => t.Status == TaskStatus.Pending)
-    .Select(MapToDto)
-    .ToList();
-```
+No project under `src/` references `ZLinq`; the app code uses standard LINQ. Since phase 2.8
+deleted the Ralph pipeline nothing called `AsValueEnumerable()`, so the reference was removed.
+Only `benchmarks/Daedalus.Benchmarks` references it, to compare it with standard LINQ in
+`DependencyResolutionBenchmarks`. Adding it back to an app project needs a measured hot path.
 
 ## Async conventions
 
