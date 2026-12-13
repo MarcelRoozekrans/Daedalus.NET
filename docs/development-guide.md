@@ -1357,7 +1357,7 @@ in anything on a hot or frequently called path.
 No project under `src/` references `ZLinq`; the app code uses standard LINQ. Since phase 2.8
 deleted the Ralph pipeline nothing called `AsValueEnumerable()`, so the reference was removed.
 Only `benchmarks/Daedalus.Benchmarks` references it, to compare it with standard LINQ in
-`DependencyResolutionBenchmarks`. Adding it back to an app project needs a measured hot path.
+`DependencyResolutionBenchmarks` and `DtoMappingBenchmarks`. Adding it back to an app project needs a measured hot path.
 
 ## Async conventions
 

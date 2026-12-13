@@ -191,8 +191,8 @@ is unversioned. The pattern: `docs/development-guide.md`, "API endpoints".
   `ILogger.LogXxx()` in anything performance-sensitive.
 - Primary constructors for DI everywhere; never mix one with a second,
   traditional constructor on the same class.
-- Standard LINQ. `ZLinq` is referenced only by `benchmarks/Daedalus.Benchmarks`, which
-  compares it with standard LINQ; no project under `src/` references it.
+- Standard LINQ. `ZLinq` is referenced only by `benchmarks/Daedalus.Benchmarks`, where
+  `DependencyResolutionBenchmarks` and `DtoMappingBenchmarks` compare it with standard LINQ; no project under `src/` references it.
 - Clean Architecture layering (Domain has no dependency on Application/
   Infrastructure/Api) and the other architecture rules live in the Ariadne
   pack `.architecture/rules.yaml`, checked by
