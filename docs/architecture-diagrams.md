@@ -838,7 +838,6 @@ graph TB
 
     subgraph Runtime["Language & Runtime"]
         DotNET["🟦 .NET 11"]
-        ZLINQ["ZLinq 1.5.4<br/>Zero-alloc LINQ"]
     end
 
     subgraph Cqrs["CQRS & Results"]
@@ -909,9 +908,6 @@ graph TB
     API --> HTTPRES
     API --> LIBGIT
     API --> CRONOS
-
-    API --> ZLINQ
-    DotNET --> ZLINQ
 
     API --> XUNIT
     API --> CONTAINERS

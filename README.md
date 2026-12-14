@@ -217,7 +217,6 @@ The old technique is described in [Ralph Wiggum Technique](docs/ralph-wiggum-tec
 | Pattern Library      | ZeroAlloc.Results for Result types, ZeroAlloc.ValueObjects for value equality       |
 | ZeroAlloc            | ZeroAlloc.Results 1.2.0, ZeroAlloc.Authorization 2.1.0, ZeroAlloc.Validation 1.5.6, ZeroAlloc.Mapping 1.6.1 (via Thalos.NET) |
 | Durable delivery     | ZeroAlloc.Outbox 4.5.0 + ZeroAlloc.Outbox.Orm 4.5.0 (channel outbound messages)     |
-| Zero-Allocation LINQ | ZLinq 1.5.4                                                                         |
 | Agent framework      | Thalos.NET 0.4.0 (nuget.org) on Microsoft Agent Framework 1.17, Microsoft.Extensions.AI 10.9         |
 | Agent memory         | `Thalos.NET.Memory` 0.4.0 + `Thalos.NET.Memory.RagNet` 0.4.0 (→ Rag.NET 0.1.x pgvector store, `rag_chunks`) |
 | Agent skills         | `Thalos.NET.Skills` 0.4.0 (markdown procedures from git, in-process cosine search, no Rag.NET dependency) |
@@ -1446,7 +1445,7 @@ The project uses `.editorconfig` for consistent style rules enforced by `dotnet 
 
 - **Railway-Oriented Programming**: Use `Result<T>` instead of exceptions for expected failures
 - **Primary Constructors**: C# 12+ primary constructors for dependency injection
-- **Zero-Allocation**: Use ZLinq, `Span<T>`, `ArrayPool<T>`, `stackalloc` in hot paths
+- **Zero-Allocation**: Use `Span<T>`, `ArrayPool<T>`, `stackalloc` in hot paths
 - **Async Best Practices**: Always pass `CancellationToken`, never block on async, use `ConfigureAwait(false)` in libs
 - **Data access**: ZeroAlloc.ORM `...Sql` classes over a `DaedalusDb` connection per call; `xmin`-guarded saves for lost updates
 - **Compile-Time Logging**: `[LoggerMessage]` attributes for zero-allocation logging

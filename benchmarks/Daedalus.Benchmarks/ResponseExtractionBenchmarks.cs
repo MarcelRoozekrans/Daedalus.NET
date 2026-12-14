@@ -180,13 +180,13 @@ public class ResponseExtractionBenchmarks
         var sb = new StringBuilder(totalSize);
         var beforeMarker = totalSize * 3 / 4; // Marker at ~75% of prompt
 
-        sb.Append(new string('p', beforeMarker));
+        sb.Append('p', beforeMarker);
         sb.AppendLine();
         sb.AppendLine(_insertionMarker);
         var remaining = totalSize - beforeMarker - _insertionMarker.Length - 4;
         if (remaining > 0)
         {
-            sb.Append(new string('s', remaining));
+            sb.Append('s', remaining);
         }
 
         return sb.ToString();
