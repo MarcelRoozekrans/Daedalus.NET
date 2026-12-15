@@ -120,6 +120,9 @@ just as well.
 - `dotnet build`, `dotnet test` and non-AOT publishes are fine, one at a time.
 - If a local AOT check is unavoidable: one target, never in parallel with another build, only when
   `free -g` shows at least 16 GB available, and stop after one OOM instead of retrying.
+- Every library under `src/` sets `IsAotCompatible` and builds with no trim or AOT warnings. `Daedalus.Web`
+  is the one Native AOT exception; [ADR-274](docs/adr/0274-daedalus-web-aot-exception-and-zeroalloc-fit.md)
+  says why, and where ZeroAlloc.Scheduling and ZeroAlloc.Resilience fit.
 
 ### Pattern library: ZeroAlloc.Results (not CSharpFunctionalExtensions)
 
