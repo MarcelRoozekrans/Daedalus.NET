@@ -1,4 +1,4 @@
-# ADR-274: Daedalus.Web's Native AOT exception, AOT-compatible libraries, and where ZeroAlloc.Scheduling and ZeroAlloc.Resilience fit
+# ADR-274: Daedalus.Web's AOT exception and where ZeroAlloc.Scheduling and Resilience fit
 
 ## Status
 
