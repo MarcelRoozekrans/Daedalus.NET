@@ -122,7 +122,7 @@ just as well.
   `free -g` shows at least 16 GB available, and stop after one OOM instead of retrying.
 - Every library under `src/` sets `IsAotCompatible` and builds with no trim or AOT warnings. `Daedalus.Web`
   is the one Native AOT exception; [ADR-274](docs/adr/0274-daedalus-web-aot-exception-and-zeroalloc-fit.md)
-  says why and lists the ZeroAlloc libraries Daedalus does not use.
+  says why, and where ZeroAlloc.Scheduling and ZeroAlloc.Resilience fit.
 
 ### Pattern library: ZeroAlloc.Results (not CSharpFunctionalExtensions)
 
