@@ -5,6 +5,11 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <!-- Nothing in this repository ships on NuGet: the src/ libraries are internal assemblies of the
+             apps, and no workflow packs or pushes a package. A project that should ship later sets
+             IsPackable true itself, with a Daedalus.NET.* PackageId, package validation and
+             IsAotCompatible (product-line ADR-013, ADR-252, ADR-222). -->
+        <IsPackable>false</IsPackable>
         <!-- ZeroAlloc.Analyzers rule triage (task 21, phase 1.7 close-out):
              - ZA0601 (LINQ method inside a loop): most flagged call sites were genuine and were
                fixed in place (manual loops replacing Select/Where/Any/Take/FirstOrDefault/Count).
