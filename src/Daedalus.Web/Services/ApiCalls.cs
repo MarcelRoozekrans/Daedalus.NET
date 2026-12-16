@@ -27,6 +27,10 @@ public sealed class ApiCalls : IApiCalls
         ArgumentNullException.ThrowIfNull(send);
         return send(ct);
     }
+
+    /// <summary>The same single send as <see cref="WriteAsync"/>; only the proxy's timeout differs.</summary>
+    public Task<HttpResponseMessage> AskModelAsync(Func<CancellationToken, Task<HttpResponseMessage>> send, CancellationToken ct) =>
+        WriteAsync(send, ct);
 }
 
 /// <summary>How the API clients read.</summary>

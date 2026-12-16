@@ -1050,7 +1050,8 @@ handler, so a policy goes on the interface the HTTP calls go through, one attemp
   the proxy, and maps a `ResilienceException` (the attempts ran out on an exception) to `TimedOut` or `NotSent`.
 - `IAzureDevOpsRestApi`: `[Timeout(Ms = 15_000)]` and no retry.
 - `IApiCalls` in the Web: `ReadAsync` retries a 5xx, 408, 429, a failed request or a timed-out attempt; `WriteAsync`
-  sends once with 10 s. Clients read through `ApiCallsExtensions.ReadAsync`. Production registers the proxy with
+  sends once with 10 s; `AskModelAsync` sends a POST whose endpoint waits for a model once with 100 s, `HttpClient`'s
+  own limit (brainstorm session, message, phase and tasks, PRD generation). Clients read through `ApiCallsExtensions.ReadAsync`. Production registers the proxy with
   `AddApiCallsResilience<ApiCalls>()`; test mode registers `ApiCalls` alone. The streamed agent turn does not go
   through it, since no proxy timeout may cut a stream.
 

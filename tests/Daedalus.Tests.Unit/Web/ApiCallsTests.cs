@@ -1,6 +1,7 @@
 using System.Net;
 using System.Reflection;
 using System.Text;
+using Daedalus.Application.DTOs;
 using Daedalus.Application.DTOs.Agents;
 using Daedalus.Web.Services;
 using NSubstitute;
@@ -142,6 +143,56 @@ public sealed class ApiCallsTests
         typeof(IApiCalls).GetCustomAttribute<TimeoutAttribute>()!.Ms.Should().Be(60_000);
         write.GetCustomAttribute<TimeoutAttribute>()!.Ms.Should().Be(10_000);
         Attribute.IsDefined(write, typeof(RetryAttribute)).Should().BeFalse();
+    }
+
+    /// <summary>
+    ///     A write that waits for a model's answer gets 100 s, HttpClient's own limit, instead of the 10 s of an ordinary
+    ///     write (#340), and is still sent once.
+    ///     Red: drop <c>[Timeout(Ms = 100_000)]</c> from <c>AskModelAsync</c>; it inherits the 60 s total.
+    /// </summary>
+    [Fact]
+    public void A_write_that_waits_for_a_model_gets_100_seconds_and_one_attempt()
+    {
+        var ask = typeof(IApiCalls).GetMethod(nameof(IApiCalls.AskModelAsync))!;
+
+        ask.GetCustomAttribute<TimeoutAttribute>()!.Ms.Should().Be(100_000);
+        Attribute.IsDefined(ask, typeof(RetryAttribute)).Should().BeFalse();
+    }
+
+    /// <summary>
+    ///     The calls whose endpoint invokes the model go through <c>AskModelAsync</c>; a write that does not, such as
+    ///     the PRD conversion, keeps the ordinary 10 s.
+    ///     Red: send <c>SendBrainstormMessageAsync</c> through <c>WriteAsync</c>; AskModelAsync is not received.
+    /// </summary>
+    [Theory]
+    [InlineData("create-brainstorm", true)]
+    [InlineData("brainstorm-message", true)]
+    [InlineData("advance-phase", true)]
+    [InlineData("generate-tasks", true)]
+    [InlineData("generate-prd", true)]
+    [InlineData("convert-prd", false)]
+    public async Task Calls_that_wait_for_a_model_ask_it(string call, bool asksModel)
+    {
+        var calls = Substitute.For<IApiCalls>();
+        calls.AskModelAsync(Arg.Any<Func<CancellationToken, Task<HttpResponseMessage>>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        calls.WriteAsync(Arg.Any<Func<CancellationToken, Task<HttpResponseMessage>>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        var api = new ApiClient(new HttpClient(new Counting(_ => Status(HttpStatusCode.OK))) { BaseAddress = Local }, calls);
+        var id = Guid.NewGuid();
+
+        _ = call switch
+        {
+            "create-brainstorm" => (await api.CreateBrainstormSessionAsync(new(id))).Error,
+            "brainstorm-message" => (await api.SendBrainstormMessageAsync(id, new("hello"))).Error,
+            "advance-phase" => (await api.AdvanceBrainstormPhaseAsync(id)).Error,
+            "generate-tasks" => (await api.GenerateBrainstormTasksAsync(id)).Error,
+            "generate-prd" => (await api.GeneratePrdAsync(new(id, "requirements"))).Error,
+            _ => (await api.ConvertPrdToTasksAsync(new(id, []))).Error,
+        };
+
+        await calls.Received(asksModel ? 1 : 0).AskModelAsync(Arg.Any<Func<CancellationToken, Task<HttpResponseMessage>>>(), Arg.Any<CancellationToken>());
+        await calls.Received(asksModel ? 0 : 1).WriteAsync(Arg.Any<Func<CancellationToken, Task<HttpResponseMessage>>>(), Arg.Any<CancellationToken>());
     }
 
     private static RepositoriesApiClient Repositories(HttpMessageHandler handler, IApiCalls calls) =>

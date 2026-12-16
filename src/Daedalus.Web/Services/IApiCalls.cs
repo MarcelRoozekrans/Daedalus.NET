@@ -10,8 +10,9 @@ namespace Daedalus.Web.Services;
 ///     can be sent again.
 /// </summary>
 /// <remarks>
-///     A read gets up to <see cref="ReadAttempts"/> attempts of 10 seconds for a transient failure. A write goes out once
-///     with 10 seconds: a POST, PUT or DELETE sent again after a 5xx can apply twice. Both stop after 60 seconds. Clients
+///     A read gets up to <see cref="ReadAttempts"/> attempts of 10 seconds for a transient failure, and stops after 60
+///     seconds. A write goes out once with 10 seconds: a POST, PUT or DELETE sent again after a 5xx can apply twice. A
+///     write that waits for a model goes out once with 100 seconds. Clients
 ///     call <see cref="ApiCallsExtensions.ReadAsync"/>, not <see cref="ReadAsync"/>.
 /// </remarks>
 [Timeout(Ms = 60_000)]
@@ -34,6 +35,14 @@ public interface IApiCalls
     /// </summary>
     [Timeout(Ms = 10_000)]
     Task<HttpResponseMessage> WriteAsync(Func<CancellationToken, Task<HttpResponseMessage>> send, CancellationToken ct);
+
+    /// <summary>
+    ///     Sends a POST whose endpoint waits for a model's answer once: a brainstorm session, message, phase or task
+    ///     generation, and a PRD. It gets 100 seconds, <see cref="HttpClient"/>'s own default limit, so the proxy never
+    ///     cuts off a model answer the client would still wait for (#340). No <c>[Retry]</c>, as for a write.
+    /// </summary>
+    [Timeout(Ms = 100_000)]
+    Task<HttpResponseMessage> AskModelAsync(Func<CancellationToken, Task<HttpResponseMessage>> send, CancellationToken ct);
 
     /// <summary>What a read retries: a transient status, a request that got no answer, and an attempt that timed out.</summary>
     static bool IsTransient(Exception exception) =>

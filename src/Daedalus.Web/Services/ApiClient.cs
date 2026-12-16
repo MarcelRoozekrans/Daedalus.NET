@@ -120,6 +120,15 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
     private Func<CancellationToken, Task<HttpResponseMessage>> Write(Func<CancellationToken, Task<HttpResponseMessage>> send) =>
         token => calls.WriteAsync(send, token);
 
+    /// <summary>A POST whose endpoint waits for a model, sent once with 100 s through <see cref="IApiCalls.AskModelAsync"/>.</summary>
+    private Func<CancellationToken, Task<HttpResponseMessage>> AskModel(Func<CancellationToken, Task<HttpResponseMessage>> send) =>
+        token => calls.AskModelAsync(send, token);
+
+    private Task<Result<T>> AskModelAsync<TBody, T>(
+        JsonTypeInfo<T> info, string url, TBody body, JsonTypeInfo<TBody> bodyInfo, CancellationToken ct = default)
+        where T : class =>
+        SendAsync(info, AskModel(token => httpClient.PostAsJsonAsync(url, body, bodyInfo, token)), ct);
+
     /// <summary>A GET, retried through <see cref="IApiCalls.ReadAsync"/> when production's proxy is in place.</summary>
     private Func<CancellationToken, Task<HttpResponseMessage>> Read(Func<CancellationToken, Task<HttpResponseMessage>> send) =>
         token => calls.ReadAsync(send, token);
@@ -345,7 +354,7 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
     // Brainstorm Sessions
     public async Task<Result<BrainstormSessionDto>> CreateBrainstormSessionAsync(
         CreateBrainstormSessionDto dto, CancellationToken ct = default) =>
-        await PostAsync(WebJsonContext.Default.BrainstormSessionDto, "/api/brainstorm/sessions", dto, WebJsonContext.Default.CreateBrainstormSessionDto, ct);
+        await AskModelAsync(WebJsonContext.Default.BrainstormSessionDto, "/api/brainstorm/sessions", dto, WebJsonContext.Default.CreateBrainstormSessionDto, ct);
 
     public async Task<Result<BrainstormSessionDto>> GetBrainstormSessionAsync(
         Guid sessionId, CancellationToken ct = default) =>
@@ -357,11 +366,11 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
 
     public async Task<Result<BrainstormMessageDto>> SendBrainstormMessageAsync(
         Guid sessionId, SendBrainstormMessageDto dto, CancellationToken ct = default) =>
-        await PostAsync(WebJsonContext.Default.BrainstormMessageDto, $"/api/brainstorm/sessions/{sessionId}/messages", dto, WebJsonContext.Default.SendBrainstormMessageDto, ct);
+        await AskModelAsync(WebJsonContext.Default.BrainstormMessageDto, $"/api/brainstorm/sessions/{sessionId}/messages", dto, WebJsonContext.Default.SendBrainstormMessageDto, ct);
 
     public async Task<Result<BrainstormSessionDto>> AdvanceBrainstormPhaseAsync(
         Guid sessionId, CancellationToken ct = default) =>
-        await PostAsync(WebJsonContext.Default.BrainstormSessionDto, $"/api/brainstorm/sessions/{sessionId}/advance", EmptyBody.Instance, WebJsonContext.Default.EmptyBody, ct);
+        await AskModelAsync(WebJsonContext.Default.BrainstormSessionDto, $"/api/brainstorm/sessions/{sessionId}/advance", EmptyBody.Instance, WebJsonContext.Default.EmptyBody, ct);
 
     public async Task<Result> AbandonBrainstormSessionAsync(
         Guid sessionId, CancellationToken ct = default) =>
@@ -369,7 +378,7 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
 
     public async Task<Result<List<TaskDto>>> GenerateBrainstormTasksAsync(
         Guid sessionId, CancellationToken ct = default) =>
-        await PostAsync(WebJsonContext.Default.ListTaskDto, $"/api/brainstorm/sessions/{sessionId}/generate-tasks", EmptyBody.Instance, WebJsonContext.Default.EmptyBody, ct);
+        await AskModelAsync(WebJsonContext.Default.ListTaskDto, $"/api/brainstorm/sessions/{sessionId}/generate-tasks", EmptyBody.Instance, WebJsonContext.Default.EmptyBody, ct);
 
     // PRD generator
     /// <summary>
@@ -377,7 +386,7 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
     ///     refusal carries the endpoint's <c>error</c>.
     /// </summary>
     public Task<Result<PrdResponseDto>> GeneratePrdAsync(PrdRequestDto request, CancellationToken ct = default) =>
-        PostAsync(WebJsonContext.Default.PrdResponseDto, "/api/prd/generate", request, WebJsonContext.Default.PrdRequestDto, ct);
+        AskModelAsync(WebJsonContext.Default.PrdResponseDto, "/api/prd/generate", request, WebJsonContext.Default.PrdRequestDto, ct);
 
     /// <summary>Turns the selected PRD items into tasks; a refusal carries the endpoint's <c>error</c>.</summary>
     public Task<Result<List<TaskDto>>> ConvertPrdToTasksAsync(
