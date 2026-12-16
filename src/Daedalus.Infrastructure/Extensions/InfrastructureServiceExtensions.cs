@@ -1,4 +1,3 @@
-using System.Net;
 using Daedalus.Application.Abstractions;
 using Daedalus.Application.Configuration;
 using Daedalus.Application.Services;
@@ -15,10 +14,8 @@ using Daedalus.Infrastructure.Services.GitHub;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Polly;
 
 namespace Daedalus.Infrastructure.Extensions;
 
@@ -225,37 +222,12 @@ public static class InfrastructureServiceExtensions
 
     /// <summary>
     ///     Registers <see cref="AzureDevOpsPullRequestFactory"/>'s typed client. Its one call is a POST that opens a pull
-    ///     request, so its pipeline never retries: a create sent twice opens two.
+    ///     request; <c>IAzureDevOpsRestApi</c> gives it 15 seconds and no retry, since a create sent twice opens two.
     /// </summary>
     public static IServiceCollection AddAzureDevOpsPullRequestFactory(this IServiceCollection services)
     {
-        services.AddHttpClient<AzureDevOpsPullRequestFactory>(client => client.DefaultRequestHeaders.Add("User-Agent", "Daedalus"))
-            .AddStandardResilienceHandler(options =>
-            {
-                ConfigureResilience(options);
-                NeverRetry(options);
-            });
+        services.AddHttpClient<AzureDevOpsPullRequestFactory>(client => client.DefaultRequestHeaders.Add("User-Agent", "Daedalus"));
 
         return services;
     }
-
-    /// <summary>The standard pipeline every GitHub and Azure DevOps client starts from.</summary>
-    private static void ConfigureResilience(HttpStandardResilienceOptions options)
-    {
-        options.Retry.MaxRetryAttempts = 3;
-        options.Retry.BackoffType = DelayBackoffType.Exponential;
-        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(15);
-        options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(60);
-        options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-        options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
-    }
-
-    /// <summary>
-    ///     Keeps the standard pipeline's timeouts, circuit breaker and limiter, and turns its retry off: the predicate
-    ///     handles no outcome. <c>DisableForUnsafeHttpMethods</c> would say this per method, but it is
-    ///     <c>[Experimental("EXTEXP0001")]</c> in every Microsoft.Extensions.Http.Resilience 10.x release, so a client
-    ///     whose calls are all writes gets this pipeline instead.
-    /// </summary>
-    private static void NeverRetry(HttpStandardResilienceOptions options) =>
-        options.Retry.ShouldHandle = static _ => PredicateResult.False();
 }
