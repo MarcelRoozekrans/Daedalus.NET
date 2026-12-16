@@ -183,9 +183,10 @@ is unversioned. The pattern: `docs/development-guide.md`, "API endpoints".
 
 ### Not in this codebase
 
-- No `Polly` package dependency. Resilient HTTP clients use
-  `Microsoft.Extensions.Http.Resilience`'s `AddStandardResilienceHandler(...)`
-  (see `Daedalus.Infrastructure/Extensions/InfrastructureServiceExtensions.cs`).
+- No `Polly` and no `Microsoft.Extensions.Http.Resilience`. Resilient HTTP clients
+  declare ZeroAlloc.Resilience attributes on an interface: `IGitHubRestApi` and
+  `IAzureDevOpsRestApi` in Infrastructure, `IApiCalls` in Web (ADR-274). A write
+  is sent once.
 - No `ZeroAlloc.Specification` package and no `Specification<T>` pattern.
 - No generic `IRepository<T>` — repositories are one interface per aggregate
   (`ITaskRepository`, `IProjectRepository`, ...) in `Application/Abstractions/`.

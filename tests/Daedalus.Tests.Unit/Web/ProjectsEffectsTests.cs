@@ -229,8 +229,9 @@ public sealed class ProjectsEffectsTests : IDisposable
 
     /// <summary>
     ///     A load that times out while its reader is still open is the error: only the reader's own cancellation is
-    ///     abandoned. HttpClient reports a timeout as a TaskCanceledException, which ApiClient words like a cancellation.
-    ///     Red: abandon on the error text "Request was cancelled" instead of on the token; the error stays null.
+    ///     abandoned. HttpClient and the IApiCalls proxy report a timeout as a TaskCanceledException, which ApiClient words
+    ///     as a timeout, since the caller did not cancel.
+    ///     Red: abandon on any TaskCanceledException instead of on the token; the error stays null.
     /// </summary>
     [Fact]
     public async Task A_timed_out_load_is_the_error()
@@ -239,7 +240,7 @@ public sealed class ProjectsEffectsTests : IDisposable
 
         await _effects.LoadAsync(CancellationToken.None);
 
-        _store.Value.Error.Should().Be("Request was cancelled");
+        _store.Value.Error.Should().Be(ApiTimeout.Read);
         _store.Value.Loading.Should().BeFalse();
     }
 
@@ -604,7 +605,7 @@ public sealed class ProjectsEffectsTests : IDisposable
         await _effects.LoadAsync(CancellationToken.None);
 
         _logger.Entries.Should().ContainSingle().Which.Should().Match<(LogLevel Level, string Message)>(e =>
-            e.Level == LogLevel.Warning && e.Message.Contains("Request was cancelled"));
+            e.Level == LogLevel.Warning && e.Message.Contains(ApiTimeout.Read));
     }
 
     /// <summary>

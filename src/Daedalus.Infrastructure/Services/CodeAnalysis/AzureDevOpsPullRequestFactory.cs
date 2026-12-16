@@ -6,8 +6,6 @@ using Daedalus.Application.Services.CodeAnalysis;
 using Daedalus.Domain.CodeAnalysis;
 using Daedalus.Infrastructure.Services.GitHub;
 using Microsoft.Extensions.Logging;
-using Polly;
-using Polly.Timeout;
 using ZeroAlloc.Rest;
 using ZeroAlloc.Rest.SystemTextJson;
 using ZeroAlloc.Results;
@@ -30,8 +28,19 @@ public sealed partial class AzureDevOpsPullRequestFactory(
     private static readonly Uri ServiceRoot = new("https://dev.azure.com/", UriKind.Absolute);
     private static readonly SystemTextJsonSerializer Serializer = new(AzureDevOpsJsonContext.Default);
 
-    // The concrete generated type: CA1859 asks for it.
-    private readonly AzureDevOpsRestApiClient _api = new(Rooted(httpClient), Serializer);
+    // The concrete generated proxy around the generated client: CA1859 asks for it. The proxy carries
+    // IAzureDevOpsRestApi's one policy, a 15 s timeout, and never retries.
+    private readonly IAzureDevOpsRestApiResilienceProxy _api =
+        new(new AzureDevOpsRestApiClient(Rooted(httpClient), Serializer), new AzureDevOpsRestApiResiliencePolicies());
+
+    /// <summary>With <paramref name="policies"/> in place of the declared ones, for a test that needs a short timeout.</summary>
+    internal AzureDevOpsPullRequestFactory(
+        HttpClient httpClient,
+        IRepositoryAuthenticationProvider authProvider,
+        ILogger<AzureDevOpsPullRequestFactory> logger,
+        AzureDevOpsRestApiResiliencePolicies policies)
+        : this(httpClient, authProvider, logger) =>
+        _api = new IAzureDevOpsRestApiResilienceProxy(new AzureDevOpsRestApiClient(Rooted(httpClient), Serializer), policies);
 
     public async Task<Result<PullRequestResult>> CreatePullRequestAsync(
         string repositoryUrl,
@@ -61,14 +70,10 @@ public sealed partial class AzureDevOpsPullRequestFactory(
                 Uri.UnescapeDataString(organization), Uri.UnescapeDataString(project), Uri.UnescapeDataString(repository),
                 ApiVersion, body, authorization, ct).ConfigureAwait(false);
         }
-        catch (TimeoutRejectedException)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
+            // The proxy's timeout cancelled the token the generated client got, and the client rethrows a cancelled token.
             return Result<PullRequestResult>.Failure(MayHaveLanded("Azure DevOps API error: the request timed out"));
-        }
-        catch (ExecutionRejectedException ex)
-        {
-            LogRejected(logger, ex.GetType().Name);
-            return Result<PullRequestResult>.Failure("Azure DevOps API error: the request was not sent");
         }
 
         if (created.IsFailure)
@@ -135,7 +140,4 @@ public sealed partial class AzureDevOpsPullRequestFactory(
 
     [LoggerMessage(EventId = 2331, Level = LogLevel.Information, Message = "Created Azure DevOps PR: {PrUrl}")]
     private static partial void LogCreated(ILogger logger, string prUrl);
-
-    [LoggerMessage(EventId = 2332, Level = LogLevel.Warning, Message = "The resilience pipeline refused an Azure DevOps request: {Rejection}")]
-    private static partial void LogRejected(ILogger logger, string rejection);
 }

@@ -6,7 +6,6 @@ using Daedalus.Application.DTOs.Agents;
 using Daedalus.Web.Auth;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
-using Polly;
 
 namespace Daedalus.Web.Services;
 
@@ -15,7 +14,7 @@ namespace Daedalus.Web.Services;
 ///     ProblemDetails <c>detail</c> as the error text). Streaming turns use fetch + a hand-rolled SSE parser
 ///     (<see cref="SseReader"/>) because the browser <c>EventSource</c> can neither POST nor send bearer tokens.
 /// </summary>
-public sealed class AgentApiClient(HttpClient http)
+public sealed class AgentApiClient(HttpClient http, IApiCalls calls)
 {
     private const string ErrorEventKind = "error";
 
@@ -28,7 +27,7 @@ public sealed class AgentApiClient(HttpClient http)
     {
         try
         {
-            using var response = await http.PostAsync(Relative($"/api/agents/{Uri.EscapeDataString(agentId)}/sessions"), content: null, ct);
+            using var response = await calls.WriteAsync(token => http.PostAsync(Relative($"/api/agents/{Uri.EscapeDataString(agentId)}/sessions"), content: null, token), ct);
             if (!response.IsSuccessStatusCode)
             {
                 return Result<string>.Failure(await ReadProblemMessageAsync(response, ct));
@@ -43,9 +42,14 @@ public sealed class AgentApiClient(HttpClient http)
         {
             return Result<string>.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or ExecutionRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result<string>.Failure($"API error: {ex.Message}");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<string>.Failure(ApiTimeout.Write);
         }
     }
 
@@ -62,7 +66,7 @@ public sealed class AgentApiClient(HttpClient http)
     {
         try
         {
-            using var response = await http.DeleteAsync(Relative($"/api/agents/sessions/{Uri.EscapeDataString(sessionId)}"), ct);
+            using var response = await calls.WriteAsync(token => http.DeleteAsync(Relative($"/api/agents/sessions/{Uri.EscapeDataString(sessionId)}"), token), ct);
             return response.IsSuccessStatusCode
                 ? Result.Success()
                 : Result.Failure(await ReadProblemMessageAsync(response, ct));
@@ -71,9 +75,14 @@ public sealed class AgentApiClient(HttpClient http)
         {
             return Result.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or ExecutionRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result.Failure($"API error: {ex.Message}");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result.Failure(ApiTimeout.Write);
         }
     }
 
@@ -118,7 +127,7 @@ public sealed class AgentApiClient(HttpClient http)
     {
         try
         {
-            using var response = await http.DeleteAsync(Relative($"/api/agent-memories/{Uri.EscapeDataString(id)}?hard={(hard ? "true" : "false")}"), ct);
+            using var response = await calls.WriteAsync(token => http.DeleteAsync(Relative($"/api/agent-memories/{Uri.EscapeDataString(id)}?hard={(hard ? "true" : "false")}"), token), ct);
             return response.IsSuccessStatusCode
                 ? Result.Success()
                 : Result.Failure(await ReadProblemMessageAsync(response, ct));
@@ -127,16 +136,23 @@ public sealed class AgentApiClient(HttpClient http)
         {
             return Result.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or ExecutionRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result.Failure($"API error: {ex.Message}");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result.Failure(ApiTimeout.Write);
         }
     }
 
     /// <summary>
     ///     Runs one turn and streams its events. A non-2xx response (e.g. 409 SessionBusy before the stream starts) is surfaced
     ///     as a single synthetic <c>error</c> event whose <c>ErrorCode</c> is the ProblemDetails <c>code</c> (or the HTTP status).
-    ///     Transport failures and cancellation propagate as exceptions to the caller.
+    ///     Transport failures and cancellation propagate as exceptions to the caller. It is the one call that does not go
+    ///     through <see cref="IApiCalls"/>: a turn streams for as long as the agent works after its headers arrive, so no
+    ///     proxy timeout may govern it, and as a write it would not be retried anyway.
     /// </summary>
     public async IAsyncEnumerable<AgentEventDto> StreamTurnAsync(
         string sessionId,
@@ -175,7 +191,7 @@ public sealed class AgentApiClient(HttpClient http)
     {
         try
         {
-            using var response = await http.GetAsync(Relative(url), ct);
+            using var response = await calls.ReadAsync(token => http.GetAsync(Relative(url), token), ct);
             if (!response.IsSuccessStatusCode)
             {
                 return Result<T>.Failure(await ReadProblemMessageAsync(response, ct));
@@ -190,9 +206,14 @@ public sealed class AgentApiClient(HttpClient http)
         {
             return Result<T>.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or ExecutionRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result<T>.Failure($"API error: {ex.Message}");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<T>.Failure(ApiTimeout.Read);
         }
     }
 

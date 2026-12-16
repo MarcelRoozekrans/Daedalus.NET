@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using Daedalus.Application.Services.CodeAnalysis;
@@ -73,8 +74,7 @@ public sealed class AzureDevOpsPullRequestFactoryTests
     }
 
     /// <summary>
-    ///     Red: drop <c>NeverRetry</c> from <c>AddAzureDevOpsPullRequestFactory</c>; the create is sent 4 times, after the
-    ///     standard backoff.
+    ///     Red: add <c>[Retry(MaxAttempts = 4, BackoffMs = 0)]</c> to <c>IAzureDevOpsRestApi</c>; the create is sent 4 times.
     ///     Red: raise <c>MaxErrorBodyBytes</c> on <c>IAzureDevOpsRestApi</c> to 2048 and append
     ///     <c>Encoding.UTF8.GetString(error.Body.Span)</c> to the Status arm of <c>Describe</c>; the text assertion fails.
     ///     Red: drop <c>MayHaveLanded</c> from the 5xx arm of <c>Describe</c>; the text lacks the hint.
@@ -190,38 +190,43 @@ public sealed class AzureDevOpsPullRequestFactoryTests
     }
 
     /// <summary>
-    ///     Red: give the <c>TimeoutRejectedException</c> catch a filter that never holds; it falls to the rejection catch and says "was not sent".
-    ///     Red: return <c>ex.Message</c> as the timeout text; the text assertion fails on the message.
-    ///     Red: drop <c>MayHaveLanded</c> from the timeout catch; the text lacks the hint.
+    ///     Phase 3.8: the create has one attempt of 15 seconds, as the standard pipeline gave it, and no retry: a create
+    ///     sent twice opens two pull requests. ZeroAlloc.Rest returns the timeout as a Result, mapped by
+    ///     <see cref="A_request_cancelled_by_something_else_is_a_timeout_failure"/>'s path.
+    ///     Red: drop <c>[Timeout]</c> from <c>IAzureDevOpsRestApi</c>; the attribute is missing.
+    ///     Red: add a <c>[Retry]</c> to it; the no-retry assertion fails.
     /// </summary>
     [Fact]
-    public async Task A_pipeline_timeout_is_a_failure_without_the_exceptions_words()
+    public void A_create_has_one_attempt_of_15_seconds()
     {
-        var factory = FactoryThrowing(new Polly.Timeout.TimeoutRejectedException("zqx-exception-text"));
+        var api = typeof(AzureDevOpsPullRequestFactory).Assembly.GetType("Daedalus.Infrastructure.Services.CodeAnalysis.IAzureDevOpsRestApi", throwOnError: true)!;
 
-        var result = await factory.CreatePullRequestAsync(Remote, "feature", "main", "t", "d");
-
-        result.Error.Should().Be($"Azure DevOps API error: the request timed out. {GitHubError.MayHaveLanded}");
+        api.GetCustomAttribute<ZeroAlloc.Resilience.TimeoutAttribute>()!.Ms.Should().Be(15_000);
+        Attribute.IsDefined(api, typeof(ZeroAlloc.Resilience.RetryAttribute)).Should().BeFalse();
+        api.GetMethods().Should().NotContain(m => Attribute.IsDefined(m, typeof(ZeroAlloc.Resilience.RetryAttribute)));
     }
 
     /// <summary>
-    ///     Red: give the <c>ExecutionRejectedException</c> catch a filter that never holds; the exception escapes and the
-    ///     call throws.
-    ///     Red: return <c>ex.Message</c> as the text; the text assertion fails.
-    ///     Red: log the type name followed by <c>ex.Message</c>; the no-message assertion fails.
-    ///     Red: log <c>ex.Message</c> instead of the type name; the type-name assertion fails.
+    ///     An Azure DevOps that does not answer within the timeout: ZeroAlloc.Rest rethrows the cancelled token, so the
+    ///     factory turns it into the timeout failure, with the hint, since the create may have landed.
+    ///     Red: drop the timeout catch from <c>CreatePullRequestAsync</c>; the call throws TaskCanceledException.
     /// </summary>
     [Fact]
-    public async Task A_rejection_by_the_pipeline_logs_the_exception_type_and_never_its_message()
+    public async Task A_create_that_outlives_its_timeout_is_a_failure_that_may_have_landed()
     {
-        var logger = new CapturingLogger();
-        var factory = FactoryThrowing(new Polly.CircuitBreaker.BrokenCircuitException("zqx-exception-text"), logger);
+        var handler = new RecordingHandler(async (_, ct) =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        });
+        var factory = new AzureDevOpsPullRequestFactory(
+            new HttpClient(handler), Tokens("pat-1"), NullLogger<AzureDevOpsPullRequestFactory>.Instance,
+            new AzureDevOpsRestApiResiliencePolicies { Timeout = new ZeroAlloc.Resilience.TimeoutPolicy(100) });
 
-        var result = await factory.CreatePullRequestAsync(Remote, "feature", "main", "t", "d");
+        var result = await factory.CreatePullRequestAsync(Remote, "feature", "main", "t", "d").WaitAsync(TimeSpan.FromSeconds(30));
 
-        result.Error.Should().Be("Azure DevOps API error: the request was not sent");
-        logger.Lines.Should().Contain(line => line.Contains(nameof(Polly.CircuitBreaker.BrokenCircuitException), StringComparison.Ordinal));
-        logger.Lines.Should().NotContain(line => line.Contains("zqx-exception-text", StringComparison.Ordinal));
+        result.Error.Should().Be($"Azure DevOps API error: the request timed out. {GitHubError.MayHaveLanded}");
+        handler.Count.Should().Be(1);
     }
 
     /// <summary>

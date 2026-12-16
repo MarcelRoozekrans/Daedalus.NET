@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using OpenTelemetry.Logs;
-using Polly;
 using Radzen;
 using ZeroAlloc.Flux.Generated;
 
@@ -117,16 +116,18 @@ else
             var handler = sp.GetRequiredService<AuthorizationMessageHandler>()
                 .ConfigureHandler(authorizedUrls: new[] { apiBaseAddress });
             return handler;
-        })
-        .AddStandardResilienceHandler(options =>
-        {
-            options.Retry.MaxRetryAttempts = 3;
-            options.Retry.BackoffType = DelayBackoffType.Exponential;
-            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
-            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(60);
-            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-            options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(15);
         });
+}
+
+// Production retries a read that failed transiently and sends a write once, through the IApiCalls proxy
+// (phase 3.8, ADR-274). Test mode sends every call once, as before.
+if (testMode)
+{
+    builder.Services.AddScoped<IApiCalls, ApiCalls>();
+}
+else
+{
+    builder.Services.AddApiCallsResilience<ApiCalls>();
 }
 
 // Provide a scoped HttpClient resolved from the named factory for DI consumers
