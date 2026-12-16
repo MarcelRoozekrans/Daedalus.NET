@@ -16,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly;
 
@@ -190,33 +191,32 @@ public static class InfrastructureServiceExtensions
         services.TryAddTransient<GitHubConditionalCacheHandler>();
         services.TryAddTransient<GitHubRateLimitObserver>();
 
-        // Two named clients behind one facade, so that writes can have a pipeline of their own. GitHubApi sets each
-        // client's BaseAddress from GitHubOptions.ApiUrl.
-        // Reads, outside in: the conditional cache, the resilience pipeline, which retries what is transient except a
-        // 429 (spec amendment A1), then the rate-limit observer. The cache sits outside, so a retried attempt keeps its
-        // If-None-Match and a 304 is replayed once. The observer sits innermost, so it sees every attempt's headers,
-        // 304s included, and a replay from the cache never reaches it: no reading is counted twice.
+        // Two named clients behind one facade, each wrapped by GitHubApi in the ZeroAlloc.Resilience proxy that
+        // IGitHubRestApi's attributes declare: a read retries what is transient except a 429 (spec amendment A1), a write
+        // goes out once. GitHub has no idempotency keys, so a comment, issue or pull request sent again after a timeout
+        // or a 5xx can land twice; the recovery that is safe stays with the callers: file-findings finds its own earlier
+        // output by its marker, and the publisher looks for an open pull request before it opens one. GitHubApi sets
+        // each client's BaseAddress from GitHubOptions.ApiUrl.
+        // Every attempt runs the whole handler chain. Reads, outside in: the conditional cache, then the rate-limit
+        // observer. A retried attempt still carries If-None-Match and its 304 is replayed from the cache. The observer
+        // sits innermost, so it sees every attempt's headers, 304s included, and a replay from the cache never reaches
+        // it: no reading is counted twice.
         var reads = services.AddHttpClient(GitHubApi.ReadClientName);
         reads.AddHttpMessageHandler<GitHubConditionalCacheHandler>();
-        reads.AddStandardResilienceHandler(options =>
-        {
-            ConfigureResilience(options);
-            RetryReadsExceptRateLimits(options);
-        });
         reads.AddHttpMessageHandler<GitHubRateLimitObserver>();
 
-        // A write goes out once. GitHub has no idempotency keys, so a comment, issue or pull request sent again after a
-        // timeout or a 5xx can land twice. The recovery that is safe stays with the callers: file-findings finds its own
-        // earlier output by its marker, and the publisher looks for an open pull request before it opens one.
         var writes = services.AddHttpClient(GitHubApi.WriteClientName);
-        writes.AddStandardResilienceHandler(options =>
-        {
-            ConfigureResilience(options);
-            NeverRetry(options);
-        });
         writes.AddHttpMessageHandler<GitHubRateLimitObserver>();
 
-        services.AddTransient<GitHubApi>();
+        // A host or test that registered its own policies first keeps them: the registration is a TryAdd.
+        services.AddGitHubRestApiResiliencePolicies();
+        services.AddTransient(sp => new GitHubApi(
+            sp.GetRequiredService<IHttpClientFactory>(),
+            sp.GetRequiredService<IOptions<GitHubOptions>>(),
+            sp.GetRequiredService<IGitHubTokenSource>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<GitHubApi>>(),
+            sp.GetRequiredService<GitHubRestApiResiliencePolicies>()));
         services.AddScoped<IGitHubReader>(sp => sp.GetRequiredService<GitHubApi>());
         services.AddScoped<IGitHubWriter>(sp => sp.GetRequiredService<GitHubApi>());
 
@@ -258,15 +258,4 @@ public static class InfrastructureServiceExtensions
     /// </summary>
     private static void NeverRetry(HttpStandardResilienceOptions options) =>
         options.Retry.ShouldHandle = static _ => PredicateResult.False();
-
-    /// <summary>
-    ///     Retries what the standard pipeline treats as transient, except a 429. Waiting out GitHub's Retry-After would
-    ///     block a call for up to the total timeout and then fail it as a timeout with no retry time; resending without
-    ///     one sends refused requests. The one-argument <c>IsTransient</c> is stable; its overload with a
-    ///     <c>CancellationToken</c> is <c>[Experimental("EXTEXP0001")]</c> and is not used.
-    /// </summary>
-    private static void RetryReadsExceptRateLimits(HttpStandardResilienceOptions options) =>
-        options.Retry.ShouldHandle = static args => ValueTask.FromResult(
-            args.Outcome.Result?.StatusCode != HttpStatusCode.TooManyRequests
-            && HttpClientResiliencePredicates.IsTransient(args.Outcome));
 }

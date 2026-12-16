@@ -189,6 +189,7 @@
          3.6.0 → 3.7.0, both: floor set by ZeroAlloc.Rest.Anthropic and ZeroAlloc.Rest.Ollama 3.7.0, via
          Thalos.NET.Anthropic and Thalos.NET.Ollama 0.21.1. -->
     <PackageVersion Include="ZeroAlloc.Rest" Version="3.7.0" />
+    <PackageVersion Include="ZeroAlloc.Resilience" Version="4.1.0" />
     <PackageVersion Include="ZeroAlloc.Rest.SystemTextJson" Version="3.7.0" />
     <!-- 1.1.11, transitive until now → 1.2.0: floor set by ZeroAlloc.Rest 3.3.2.
          1.2.0 → 1.2.1: floor set by AI.Sentinel 2.3.2, via Thalos.NET.Sentinel 0.16.0.

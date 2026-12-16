@@ -33,6 +33,7 @@
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
         <PackageReference Include="ZeroAlloc.Results" />
+        <PackageReference Include="ZeroAlloc.Resilience" />
         <PackageReference Include="ZeroAlloc.Rest" />
         <PackageReference Include="ZeroAlloc.Rest.SystemTextJson" />
         <PackageReference Include="LibGit2Sharp" />
