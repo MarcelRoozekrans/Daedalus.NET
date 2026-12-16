@@ -43,9 +43,14 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
         {
             return Result<T>.Failure($"API error: {ex.Message}");
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return Result<T>.Failure(Cancelled);
+        }
+        catch (OperationCanceledException)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<T>.Failure(ApiTimeout.Read);
         }
         catch (Exception ex)
         {
@@ -127,7 +132,8 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
     private static async Task<Result<T>> SendAsync<T>(
         JsonTypeInfo<T> info,
         Func<CancellationToken, Task<HttpResponseMessage>> send,
-        CancellationToken ct) where T : class
+        CancellationToken ct,
+        string timedOut = ApiTimeout.Write) where T : class
     {
         try
         {
@@ -150,9 +156,14 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
         {
             return Result<T>.Failure($"API error: {ex.Message}");
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return Result<T>.Failure(Cancelled);
+        }
+        catch (OperationCanceledException)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<T>.Failure(timedOut);
         }
     }
 
@@ -176,9 +187,14 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
         {
             return Result.Failure($"API error: {ex.Message}");
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return Result.Failure(Cancelled);
+        }
+        catch (OperationCanceledException)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result.Failure(ApiTimeout.Write);
         }
     }
 
@@ -195,7 +211,7 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
     // Workflow runs
     /// <summary>One page of runs, as <paramref name="query"/> asks for it.</summary>
     public Task<Result<WorkflowRunList>> GetRunsAsync(RunListQuery query, CancellationToken ct = default) =>
-        SendAsync(WebJsonContext.Default.WorkflowRunList, Read(token => httpClient.GetAsync(new Uri(query.ToPath(), UriKind.Relative), token)), ct);
+        SendAsync(WebJsonContext.Default.WorkflowRunList, Read(token => httpClient.GetAsync(new Uri(query.ToPath(), UriKind.Relative), token)), ct, ApiTimeout.Read);
 
     /// <summary>
     ///     One run's view. A run that does not exist and a run this user may not see are successes the page states
@@ -233,9 +249,14 @@ public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
         {
             return Result<RunLookup>.Failure($"API error: {ex.Message}");
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return Result<RunLookup>.Failure(Cancelled);
+        }
+        catch (OperationCanceledException)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<RunLookup>.Failure(ApiTimeout.Read);
         }
     }
 

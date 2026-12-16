@@ -40,7 +40,12 @@ public interface IApiCalls
         exception is TransientStatusException or HttpRequestException or OperationCanceledException;
 }
 
-/// <summary>A read answered with a status worth retrying: 408, 429 or 5xx. It never leaves <see cref="ApiCalls"/>'s proxy.</summary>
+/// <summary>
+///     A read answered with a status worth retrying: 408, 429 or 5xx. It never leaves <see cref="ApiCalls"/>'s proxy,
+///     because the last attempt returns the answer instead, but only while that last attempt starts inside the 60 s total:
+///     four attempts of 10 s plus a jittered backoff of at most 3 + 6 + 12 s is 51 s. A schedule change that breaks that
+///     sum lets the total timeout end the loop on this exception.
+/// </summary>
 public sealed class TransientStatusException : Exception
 {
     public TransientStatusException()

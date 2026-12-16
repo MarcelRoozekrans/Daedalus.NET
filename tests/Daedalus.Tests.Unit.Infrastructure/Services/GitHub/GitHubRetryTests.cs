@@ -17,7 +17,7 @@ public sealed class GitHubRetryTests
     public static TheoryData<string> Writes => new() { "comment", "label", "close", "create-issue", "create-pull-request" };
 
     /// <summary>
-    ///     Red: drop the method-level <c>[Retry(MaxAttempts = 1)]</c> from a write in <c>IGitHubRestApi</c>; that write is sent 4 times.
+    ///     Red: drop the method-level <c>[Retry(MaxAttempts = 1)]</c> from a write in <c>IGitHubRestApi</c>; its generated policy slot goes, so <c>GitHubHost</c> no longer compiles, and with that line removed the write is sent 4 times.
     ///     Red: map 503 to Validation in <c>GitHubErrorMapper</c>; the kind assertion fails.
     /// </summary>
     [Theory]
@@ -34,7 +34,7 @@ public sealed class GitHubRetryTests
     }
 
     /// <summary>
-    ///     Red: drop the method-level <c>[Retry(MaxAttempts = 1)]</c> from a write in <c>IGitHubRestApi</c>; that write is sent 4 times.
+    ///     Red: drop the method-level <c>[Retry(MaxAttempts = 1)]</c> from a write in <c>IGitHubRestApi</c>; its generated policy slot goes, so <c>GitHubHost</c> no longer compiles, and with that line removed the write is sent 4 times.
     ///     Red: map <c>HttpErrorKind.Timeout</c> to <c>NotSent</c> in <c>GitHubErrorMapper</c>; the kind is Transport.
     /// </summary>
     [Theory]

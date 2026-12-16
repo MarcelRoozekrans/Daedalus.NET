@@ -1038,37 +1038,35 @@ adapter registration in the same change or this test fails.
 
 ## Resilient HTTP calls
 
-There is no dependency on the `Polly` NuGet package directly. Resilient HTTP
-clients use `Microsoft.Extensions.Http.Resilience` (which wraps Polly v8
-internally) via `AddStandardResilienceHandler`, used in
-`src/Daedalus.Infrastructure/Extensions/InfrastructureServiceExtensions.cs`
-and `src/Daedalus.Web/Program.cs`.
-`InfrastructureServiceExtensions` holds one configuration, `ConfigureResilience`, that every GitHub and Azure DevOps
-client starts from:
+Resilience is ZeroAlloc.Resilience (phase 3.8, ADR-274): policy attributes on an interface Daedalus owns, compiled into a
+proxy. There is no `Polly` and no `Microsoft.Extensions.Http.Resilience`; ZeroAlloc.Resilience has no `HttpClient`
+handler, so a policy goes on the interface the HTTP calls go through, one attempt per request:
 
-```csharp
-private static void ConfigureResilience(HttpStandardResilienceOptions options)
-{
-    options.Retry.MaxRetryAttempts = 3;
-    options.Retry.BackoffType = DelayBackoffType.Exponential;
-    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(15);
-    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(60);
-    options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-    options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(30);
-}
-```
+- `IGitHubRestApi`, the ZeroAlloc.Rest interface behind `GitHubApi`. A read gets four attempts, 2 s exponential backoff
+  with jitter, 15 s per attempt and 60 s in total. `RetryWhen = IsTransient` retries a failed `GitHubError` Result of
+  kind `Server`, `Transport` or `Timeout`, never `RateLimited`: a 429 comes back at once with `RetryAt`.
+  `RetryOnException = IsTransientException` retries what the generated client throws for an attempt its timeout
+  cancelled, and lets any other exception through unwrapped. `GitHubApi` wraps the read and the write client each in
+  the proxy, and maps a `ResilienceException` (the attempts ran out on an exception) to `TimedOut` or `NotSent`.
+- `IAzureDevOpsRestApi`: `[Timeout(Ms = 15_000)]` and no retry.
+- `IApiCalls` in the Web: `ReadAsync` retries a 5xx, 408, 429, a failed request or a timed-out attempt; `WriteAsync`
+  sends once with 10 s. Clients read through `ApiCallsExtensions.ReadAsync`. Production registers the proxy with
+  `AddApiCallsResilience<ApiCalls>()`; test mode registers `ApiCalls` alone. The streamed agent turn does not go
+  through it, since no proxy timeout may cut a stream.
 
-**Never retry a write.** A POST, PATCH, PUT or DELETE to an API without idempotency keys, which is GitHub's and Azure
-DevOps's, goes out once: a retried comment, issue or pull request lands twice. A client whose calls are writes gets
-`NeverRetry` on top, which keeps the timeouts and circuit breaker and sets a retry predicate that handles nothing. Do not
-use `DisableForUnsafeHttpMethods` or `GetRequestMessage`: both are `[Experimental("EXTEXP0001")]`. A facade that both
-reads and writes, as `GitHubApi` does, uses two named clients. A read client against a rate-limited API retries what
-`HttpClientResiliencePredicates.IsTransient` calls transient except a 429, as `RetryReadsExceptRateLimits` does. The
-Web's `Daedalus.Api` client in `src/Daedalus.Web/Program.cs` does not follow this rule yet: see #340.
+**Never retry a write.** A POST, PATCH, PUT or DELETE to an API without idempotency keys, which is GitHub's, Azure
+DevOps's and Daedalus's own, goes out once: a retried comment, issue, pull request or run lands twice. On a
+ZeroAlloc.Rest interface every non-GET method carries `[Retry(MaxAttempts = 1, ...)]`, and
+`GitHubRestApiPolicyTests.Every_write_method_has_a_single_attempt` fails for one that does not. A web write has no
+`[Retry]` at all, only `[Timeout]`: a single attempt under `[Retry]` would wrap every exception in a
+`ResilienceException`, the session expiry's included.
 
-Do not add the raw `Polly` package or hand-roll `HttpPolicyExtensions` / `PolicyWrap`. Polly's own rejections,
-`TimeoutRejectedException` and the other `ExecutionRejectedException`s, are not HTTP failures to a generated client, so
-the facade catches them and returns a failed result.
+**A timeout is not a cancellation.** A proxy timeout reaches the caller as an `OperationCanceledException` it did not
+ask for. Catch the caller's own with `when (ct.IsCancellationRequested)` and turn the rest into a timeout failure; a
+write's says it may still have been applied (`GitHubError.ForWrite`, Azure's `MayHaveLanded`, `ApiTimeout.Write`).
+
+Tests replace the policies, not the schedule: register the generated `…ResiliencePolicies` with zero backoff before the
+real registration (`GitHubHost`, `ApiCallsHost`), and pin the declared values from the attributes.
 
 ## External HTTP APIs
 
@@ -1196,14 +1194,13 @@ decisions behind the rules below are in `docs/plans/2026-10-16-phase-2.14-ruling
 - **Typed clients only.** No component injects `HttpClient`. Pages and effects call `ApiClient`, `AgentApiClient`,
   `IProjectApiClient` or `RepositoriesApiClient`, and the Web binds the Application DTOs directly; it keeps no copies.
   `WebLayer_KeepsNoCopyOf_AnApplicationDto` in `Daedalus.Tests.Unit`'s `CleanArchitectureTests` guards the second.
-- **The clients turn Polly's rejections into a failed `Result`.** The resilience handler throws
-  `ExecutionRejectedException` when its circuit is open or its timeout fires. `AgentApiClient`, `RepositoriesApiClient`,
-  `ProjectApiClient` and `ApiClient`'s writes catch it by name beside `HttpRequestException`. `ApiClient`'s reads, all
-  through its `GetAsync`, still end in a catch-all: a rejection, or a body it cannot read such as a `JsonException`,
-  returns a failed `Result` that reads "Unexpected error: …". Narrowing it changes failure text that tests pin, so it
-  is tracked on issue #383, as is the Agent stream, which reports a rejection with the same old catch-all text.
-  `ProjectApiClient` also catches a cancellation and a body it cannot write or read, and lets any other exception
-  through as a defect. No page needs a catch-all.
+- **The clients turn every expected failure into a failed `Result`.** A request that failed is "API error: …" with the
+  failure's text, also after the `IApiCalls` proxy ran out of attempts, since `ApiCallsExtensions.ReadAsync` rethrows
+  the last attempt's exception. A proxy timeout is `ApiTimeout.Read` or `ApiTimeout.Write`, a caller's own
+  cancellation `Cancelled`. `ApiClient`'s reads, all through its `GetAsync`, still end in a catch-all for a body it
+  cannot read such as a `JsonException`, which reads "Unexpected error: …"; narrowing it changes failure text that tests
+  pin, so it is tracked on issue #383, as is the Agent stream's catch-all. `ProjectApiClient` also catches a body it
+  cannot write or read, and lets any other exception through as a defect. No page needs a catch-all.
 - **A cancelled caller dispatches nothing.** An effect checks its token before its first dispatch. A page already gone
   would otherwise clear what a page opened since shows, or move the request sequence past its answer. A failure that
   comes back after the token was cancelled stores no error. Only Projects ends the load for it, with

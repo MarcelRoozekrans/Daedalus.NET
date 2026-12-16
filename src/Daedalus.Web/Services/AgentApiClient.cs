@@ -46,6 +46,11 @@ public sealed class AgentApiClient(HttpClient http, IApiCalls calls)
         {
             return Result<string>.Failure($"API error: {ex.Message}");
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<string>.Failure(ApiTimeout.Write);
+        }
     }
 
     /// <summary>The caller's sessions, newest first.</summary>
@@ -73,6 +78,11 @@ public sealed class AgentApiClient(HttpClient http, IApiCalls calls)
         catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result.Failure($"API error: {ex.Message}");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result.Failure(ApiTimeout.Write);
         }
     }
 
@@ -129,6 +139,11 @@ public sealed class AgentApiClient(HttpClient http, IApiCalls calls)
         catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result.Failure($"API error: {ex.Message}");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result.Failure(ApiTimeout.Write);
         }
     }
 
@@ -194,6 +209,11 @@ public sealed class AgentApiClient(HttpClient http, IApiCalls calls)
         catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result<T>.Failure($"API error: {ex.Message}");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<T>.Failure(ApiTimeout.Read);
         }
     }
 

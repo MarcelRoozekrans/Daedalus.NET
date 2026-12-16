@@ -10,12 +10,12 @@ namespace Daedalus.Tests.Unit.Web;
 /// </summary>
 internal static class ApiCallsHost
 {
-    public static IApiCalls Resilient(int writeTimeoutMs = 10_000)
+    public static IApiCalls Resilient(int writeTimeoutMs = 10_000, int readAttemptMs = 10_000)
     {
         var services = new ServiceCollection();
         services.AddApiCallsResilience<ApiCalls>((_, policies) =>
         {
-            policies.ReadAsyncRetry = new RetryPolicy(IApiCalls.ReadAttempts, 0, false, 10_000);
+            policies.ReadAsyncRetry = new RetryPolicy(IApiCalls.ReadAttempts, 0, false, readAttemptMs);
             policies.WriteAsyncTimeout = new TimeoutPolicy(writeTimeoutMs);
         });
 

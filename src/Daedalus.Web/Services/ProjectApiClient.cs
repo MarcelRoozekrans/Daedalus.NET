@@ -32,6 +32,11 @@ public sealed class ProjectApiClient(HttpClient httpClient, IApiCalls calls) : I
         {
             return Result<ProjectDto>.Failure(SessionExpiry.SigningInAgain);
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<ProjectDto>.Failure($"Error creating project: {ApiTimeout.WriteSentence}");
+        }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
         {
             return Result<ProjectDto>.Failure($"Error creating project: {ex.Message}");
@@ -60,6 +65,11 @@ public sealed class ProjectApiClient(HttpClient httpClient, IApiCalls calls) : I
         {
             return Result<ProjectDto>.Failure(SessionExpiry.SigningInAgain);
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<ProjectDto>.Failure($"Error updating project: {ApiTimeout.WriteSentence}");
+        }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
         {
             return Result<ProjectDto>.Failure($"Error updating project: {ex.Message}");
@@ -83,6 +93,11 @@ public sealed class ProjectApiClient(HttpClient httpClient, IApiCalls calls) : I
         catch (AccessTokenNotAvailableException)
         {
             return Result<bool>.Failure(SessionExpiry.SigningInAgain);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Not the caller: in production the IApiCalls proxy ran out of time.
+            return Result<bool>.Failure($"Error deleting project: {ApiTimeout.WriteSentence}");
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {

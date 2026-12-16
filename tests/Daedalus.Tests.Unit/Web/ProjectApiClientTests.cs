@@ -68,9 +68,9 @@ public sealed class ProjectApiClientTests
     }
 
     /// <summary>
-    ///     A write that ran out of time, its own 10 s in production, is a failure, not an exception.
-    ///     Red: drop OperationCanceledException from the create filter; create throws.
-    ///     Red: the same in the update filter; update throws. Red: the same in the delete filter; delete throws.
+    ///     A write that ran out of time, its own 10 s in production, is a failure that says it may have landed.
+    ///     Red: drop the timeout branch from create; the text is the exception's message.
+    ///     Red: the same in update. Red: the same in delete.
     /// </summary>
     [Theory]
     [MemberData(nameof(Writes))]
@@ -78,7 +78,7 @@ public sealed class ProjectApiClientTests
     {
         var error = await Write(Throwing(new TaskCanceledException("zqx-timeout")), write);
 
-        error.Should().Be($"{Failing(write)}: zqx-timeout");
+        error.Should().Be($"{Failing(write)}: {ApiTimeout.WriteSentence}");
     }
 
     /// <summary>

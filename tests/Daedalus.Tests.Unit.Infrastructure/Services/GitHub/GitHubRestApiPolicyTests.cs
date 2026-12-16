@@ -12,15 +12,16 @@ namespace Daedalus.Tests.Unit.Infrastructure.Services.GitHub;
 public sealed class GitHubRestApiPolicyTests
 {
     /// <summary>
-    ///     A write sent twice can land twice: GitHub has no idempotency keys. A new POST or PATCH that forgets its
-    ///     override would inherit the reads' four attempts.
+    ///     A write sent twice can land twice: GitHub has no idempotency keys. Any method that is not a GET counts as a
+    ///     write, so a new POST, PATCH, PUT or DELETE that forgets its override fails here instead of inheriting the reads'
+    ///     four attempts.
     ///     Red: drop the method-level <c>[Retry]</c> from <c>CreateCommentAsync</c>; it has no attribute.
     /// </summary>
     [Fact]
     public void Every_write_method_has_a_single_attempt()
     {
         var writes = typeof(IGitHubRestApi).GetMethods()
-            .Where(m => Attribute.IsDefined(m, typeof(PostAttribute)) || Attribute.IsDefined(m, typeof(PatchAttribute)))
+            .Where(m => !m.IsStatic && !Attribute.IsDefined(m, typeof(GetAttribute)))
             .ToList();
 
         writes.Should().NotBeEmpty();

@@ -60,3 +60,19 @@ public static class ApiCallsExtensions
         }
     }
 }
+
+/// <summary>
+///     What a client says when <see cref="IApiCalls"/>' proxy gave up on time, as opposed to the caller cancelling. A
+///     write that timed out may still have been applied on the server, so it says so before the user sends it again.
+/// </summary>
+public static class ApiTimeout
+{
+    /// <summary>A write that ran out of time, without the client's own prefix.</summary>
+    public const string WriteSentence = "the request timed out. It may still have been applied: check before sending it again.";
+
+    /// <summary>A read that ran out of time.</summary>
+    public const string Read = "API error: the request timed out.";
+
+    /// <summary>A write that ran out of time.</summary>
+    public const string Write = "API error: " + WriteSentence;
+}
