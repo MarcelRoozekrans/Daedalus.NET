@@ -64,7 +64,7 @@ public sealed class TransientStatusException : Exception
     /// <summary>The status the API answered.</summary>
     public HttpStatusCode Status { get; }
 
-    /// <summary>408, 429 and every 5xx, the statuses Microsoft.Extensions.Http.Resilience treated as transient.</summary>
+    /// <summary>408, 429 and every 5xx, the statuses the standard resilience handler treated as transient before phase 3.8.</summary>
     public static bool Covers(HttpStatusCode status) =>
         status is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)status >= 500;
 }
