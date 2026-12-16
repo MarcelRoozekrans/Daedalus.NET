@@ -8,7 +8,7 @@ namespace Daedalus.Tests.Unit.Web;
 public sealed class ApiClientManufactureTests
 {
     private static ApiClient Client(Func<HttpResponseMessage> respond) =>
-        new(new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("http://localhost") });
+        new(new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("http://localhost") }, new ApiCalls());
 
     private static HttpResponseMessage Json(HttpStatusCode code, string json) =>
         new(code) { Content = new StringContent(json, Encoding.UTF8, "application/json") };

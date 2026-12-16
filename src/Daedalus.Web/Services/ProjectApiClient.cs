@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Daedalus.Web.Auth;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Polly;
 
 namespace Daedalus.Web.Services;
 
@@ -10,13 +9,13 @@ namespace Daedalus.Web.Services;
 ///     resilience handler, or whose body could not be written or read, is a failed Result with the exception's message;
 ///     any other exception is a defect and propagates.
 /// </summary>
-public sealed class ProjectApiClient(HttpClient httpClient) : IProjectApiClient
+public sealed class ProjectApiClient(HttpClient httpClient, IApiCalls calls) : IProjectApiClient
 {
     public async Task<Result<ProjectDto>> CreateProjectAsync(CreateProjectDto request, CancellationToken ct = default)
     {
         try
         {
-            var response = await httpClient.PostAsJsonAsync("/api/projects", request, WebJsonContext.Default.CreateProjectDto, ct).ConfigureAwait(false);
+            var response = await calls.WriteAsync(token => httpClient.PostAsJsonAsync("/api/projects", request, WebJsonContext.Default.CreateProjectDto, token), ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 var error = await ReadRefusalAsync(response, ct).ConfigureAwait(false);
@@ -33,8 +32,7 @@ public sealed class ProjectApiClient(HttpClient httpClient) : IProjectApiClient
         {
             return Result<ProjectDto>.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or ExecutionRejectedException
-                                       or JsonException or NotSupportedException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
         {
             return Result<ProjectDto>.Failure($"Error creating project: {ex.Message}");
         }
@@ -45,7 +43,7 @@ public sealed class ProjectApiClient(HttpClient httpClient) : IProjectApiClient
     {
         try
         {
-            var response = await httpClient.PutAsJsonAsync($"/api/projects/{id}", request, WebJsonContext.Default.UpdateProjectDto, ct).ConfigureAwait(false);
+            var response = await calls.WriteAsync(token => httpClient.PutAsJsonAsync($"/api/projects/{id}", request, WebJsonContext.Default.UpdateProjectDto, token), ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 var error = await ReadRefusalAsync(response, ct).ConfigureAwait(false);
@@ -62,8 +60,7 @@ public sealed class ProjectApiClient(HttpClient httpClient) : IProjectApiClient
         {
             return Result<ProjectDto>.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or ExecutionRejectedException
-                                       or JsonException or NotSupportedException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
         {
             return Result<ProjectDto>.Failure($"Error updating project: {ex.Message}");
         }
@@ -74,7 +71,7 @@ public sealed class ProjectApiClient(HttpClient httpClient) : IProjectApiClient
         try
         {
             var uri = new Uri($"/api/projects/{id}", UriKind.Relative);
-            var response = await httpClient.DeleteAsync(uri, ct).ConfigureAwait(false);
+            var response = await calls.WriteAsync(token => httpClient.DeleteAsync(uri, token), ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 var error = await ReadRefusalAsync(response, ct).ConfigureAwait(false);
@@ -87,7 +84,7 @@ public sealed class ProjectApiClient(HttpClient httpClient) : IProjectApiClient
         {
             return Result<bool>.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or ExecutionRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             return Result<bool>.Failure($"Error deleting project: {ex.Message}");
         }

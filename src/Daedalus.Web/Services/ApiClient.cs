@@ -6,7 +6,6 @@ using Daedalus.Application.DTOs.WorkflowRuns;
 using Daedalus.Web.Auth;
 using Daedalus.Web.State.Runs;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Polly;
 
 namespace Daedalus.Web.Services;
 
@@ -14,7 +13,7 @@ namespace Daedalus.Web.Services;
 ///     HTTP client service for communicating with the API. A request whose token cannot be refreshed has already sent
 ///     the user to sign in, through <see cref="SessionExpiryHandler"/>; it returns <see cref="SessionExpiry.SigningInAgain"/>.
 /// </summary>
-public sealed class ApiClient(HttpClient httpClient)
+public sealed class ApiClient(HttpClient httpClient, IApiCalls calls)
 {
     /// <summary>The failure a request whose caller's token was cancelled returns.</summary>
     public const string Cancelled = "Request was cancelled";
@@ -29,7 +28,9 @@ public sealed class ApiClient(HttpClient httpClient)
     {
         try
         {
-            var result = await httpClient.GetFromJsonAsync(url, info, ct);
+            using var response = await calls.ReadAsync(token => httpClient.GetAsync(new Uri(url, UriKind.Relative), token), ct);
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync(info, ct);
             return result is not null
                 ? Result<T>.Success(result)
                 : Result<T>.Failure("No data returned from server");
@@ -96,22 +97,30 @@ public sealed class ApiClient(HttpClient httpClient)
     private Task<Result<T>> PostAsync<TBody, T>(
         JsonTypeInfo<T> info, string url, TBody body, JsonTypeInfo<TBody> bodyInfo, CancellationToken ct = default)
         where T : class =>
-        SendAsync(info, token => httpClient.PostAsJsonAsync(url, body, bodyInfo, token), ct);
+        SendAsync(info, Write(token => httpClient.PostAsJsonAsync(url, body, bodyInfo, token)), ct);
 
     private Task<Result> PostAsync<TBody>(
         string url, TBody body, JsonTypeInfo<TBody> bodyInfo, CancellationToken ct = default) =>
-        SendAsync(token => httpClient.PostAsJsonAsync(url, body, bodyInfo, token), ct);
+        SendAsync(Write(token => httpClient.PostAsJsonAsync(url, body, bodyInfo, token)), ct);
 
     private Task<Result<T>> PutAsync<TBody, T>(
         JsonTypeInfo<T> info, string url, TBody body, JsonTypeInfo<TBody> bodyInfo, CancellationToken ct = default)
         where T : class =>
-        SendAsync(info, token => httpClient.PutAsJsonAsync(url, body, bodyInfo, token), ct);
+        SendAsync(info, Write(token => httpClient.PutAsJsonAsync(url, body, bodyInfo, token)), ct);
 
     private Task<Result> DeleteAsync(string url, CancellationToken ct = default) =>
-        SendAsync(token => httpClient.DeleteAsync(new Uri(url, UriKind.Relative), token), ct);
+        SendAsync(Write(token => httpClient.DeleteAsync(new Uri(url, UriKind.Relative), token)), ct);
+
+    /// <summary>A POST, PUT or DELETE, sent once through <see cref="IApiCalls.WriteAsync"/>.</summary>
+    private Func<CancellationToken, Task<HttpResponseMessage>> Write(Func<CancellationToken, Task<HttpResponseMessage>> send) =>
+        token => calls.WriteAsync(send, token);
+
+    /// <summary>A GET, retried through <see cref="IApiCalls.ReadAsync"/> when production's proxy is in place.</summary>
+    private Func<CancellationToken, Task<HttpResponseMessage>> Read(Func<CancellationToken, Task<HttpResponseMessage>> send) =>
+        token => calls.ReadAsync(send, token);
 
     /// <summary>
-    ///     Sends a write and reads a <typeparamref name="T"/> body on success. Every expected failure is a Result and never
+    ///     Sends a request, a write or the runs read, and reads a <typeparamref name="T"/> body on success. Every expected failure is a Result and never
     ///     throws: a refusal carries the server's reason, a success body that is not JSON is a failure, and so is a
     ///     cancelled request.
     /// </summary>
@@ -137,7 +146,7 @@ public sealed class ApiClient(HttpClient httpClient)
         {
             return Result<T>.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or ExecutionRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result<T>.Failure($"API error: {ex.Message}");
         }
@@ -163,7 +172,7 @@ public sealed class ApiClient(HttpClient httpClient)
         {
             return Result.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or ExecutionRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result.Failure($"API error: {ex.Message}");
         }
@@ -180,13 +189,13 @@ public sealed class ApiClient(HttpClient httpClient)
     /// </summary>
     public Task<Result<StartWorkflowRunResponse>> ManufactureTaskAsync(Guid id, CancellationToken ct = default) =>
         SendAsync(WebJsonContext.Default.StartWorkflowRunResponse,
-            token => httpClient.PostAsync(new Uri($"/api/tasks/{id}/manufacture", UriKind.Relative), content: null, token),
+            Write(token => httpClient.PostAsync(new Uri($"/api/tasks/{id}/manufacture", UriKind.Relative), content: null, token)),
             ct);
 
     // Workflow runs
     /// <summary>One page of runs, as <paramref name="query"/> asks for it.</summary>
     public Task<Result<WorkflowRunList>> GetRunsAsync(RunListQuery query, CancellationToken ct = default) =>
-        SendAsync(WebJsonContext.Default.WorkflowRunList, token => httpClient.GetAsync(new Uri(query.ToPath(), UriKind.Relative), token), ct);
+        SendAsync(WebJsonContext.Default.WorkflowRunList, Read(token => httpClient.GetAsync(new Uri(query.ToPath(), UriKind.Relative), token)), ct);
 
     /// <summary>
     ///     One run's view. A run that does not exist and a run this user may not see are successes the page states
@@ -196,7 +205,7 @@ public sealed class ApiClient(HttpClient httpClient)
     {
         try
         {
-            using var response = await httpClient.GetAsync(new Uri($"/api/workflow-runs/{id}", UriKind.Relative), ct);
+            using var response = await calls.ReadAsync(token => httpClient.GetAsync(new Uri($"/api/workflow-runs/{id}", UriKind.Relative), token), ct);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 return Result<RunLookup>.Success(RunLookup.NotFound);
@@ -220,7 +229,7 @@ public sealed class ApiClient(HttpClient httpClient)
         {
             return Result<RunLookup>.Failure(SessionExpiry.SigningInAgain);
         }
-        catch (Exception ex) when (ex is HttpRequestException or ExecutionRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException)
         {
             return Result<RunLookup>.Failure($"API error: {ex.Message}");
         }
@@ -250,7 +259,7 @@ public sealed class ApiClient(HttpClient httpClient)
     /// <summary>Retries the run's failed node.</summary>
     public Task<Result> RetryRunAsync(Guid id, CancellationToken ct = default) =>
         SendAsync(
-            token => httpClient.PostAsync(new Uri($"/api/workflow-runs/{id}/retry", UriKind.Relative), content: null, token),
+            Write(token => httpClient.PostAsync(new Uri($"/api/workflow-runs/{id}/retry", UriKind.Relative), content: null, token)),
             ct);
 
     private static async Task<T?> TryReadJsonAsync<T>(JsonTypeInfo<T> info, HttpResponseMessage response, CancellationToken ct)

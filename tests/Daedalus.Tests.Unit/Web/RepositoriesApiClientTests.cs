@@ -3,8 +3,8 @@ using System.Text;
 using System.Text.Json;
 using Daedalus.Application.DTOs;
 using Daedalus.Web.Services;
-using Polly.CircuitBreaker;
-using Polly.Timeout;
+using NSubstitute;
+using ZeroAlloc.Resilience;
 
 namespace Daedalus.Tests.Unit.Web;
 
@@ -48,7 +48,7 @@ public sealed class RepositoriesApiClientTests
             http.Timeout = t;
         }
 
-        return new RepositoriesApiClient(http);
+        return new RepositoriesApiClient(http, new ApiCalls());
     }
 
     private static RepositoriesApiClient Client(Func<HttpResponseMessage> respond) =>
@@ -265,7 +265,7 @@ public sealed class RepositoriesApiClientTests
             .On("/api/repositories", () => Json(HttpStatusCode.Created, "{}"))
             .On($"/api/repositories/{id}", () => new HttpResponseMessage(HttpStatusCode.NoContent))
             .On($"/api/repositories/{id}/test-connection", () => Json(HttpStatusCode.OK, "{\"success\":true}"));
-        var client = new RepositoriesApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://localhost") });
+        var client = new RepositoriesApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://localhost") }, new ApiCalls());
 
         var results = new[]
         {
@@ -296,34 +296,40 @@ public sealed class RepositoriesApiClientTests
     }
 
     /// <summary>
-    ///     The resilience handler's own timeout is the read's timeout, and an open circuit is the reason the circuit
-    ///     gives: neither escapes as an exception. In production the 60 s total timeout fires before HttpClient's 100 s.
-    ///     Red: drop the TimeoutRejectedException catch in GetAllAsync; the read throws.
-    ///     Red: drop ExecutionRejectedException from the read's message filter; the open circuit throws.
+    ///     In production the <see cref="IApiCalls"/> proxy can give up on a read: its total timeout, with no exception
+    ///     inside, is the read's timeout, and the last attempt's failure keeps that failure's own text.
+    ///     Red: drop the TaskCanceledException conversion from <c>ApiCallsExtensions.ReadAsync</c>; the timeout escapes.
+    ///     Red: drop the unwrapping; the failure carries the retry policy's text.
     /// </summary>
     [Fact]
-    public async Task A_resilience_rejection_on_the_read_is_a_failure()
+    public async Task A_read_the_proxy_gave_up_on_is_a_failure()
     {
-        var timedOut = await Client(HttpResponseMessage () => throw new TimeoutRejectedException()).GetAllAsync(CancellationToken.None);
-        var broken = await Client(HttpResponseMessage () => throw new BrokenCircuitException("The circuit is now open."))
+        var timedOut = await GivingUp(new ResilienceException(ResiliencePolicy.Timeout, "zqx-total")).GetAllAsync(CancellationToken.None);
+        var failed = await GivingUp(new ResilienceException(ResiliencePolicy.Retry, "zqx-retry", new HttpRequestException("zqx-unreachable")))
             .GetAllAsync(CancellationToken.None);
 
         timedOut.Error.Should().Be(RepositoriesApiClient.TimedOut);
-        broken.Error.Should().Be("The circuit is now open.");
+        failed.Error.Should().Be("zqx-unreachable");
     }
 
     /// <summary>
-    ///     A write the resilience handler rejects got no answer, so the page says only what failed, as its catch-all did.
-    ///     Red: drop ExecutionRejectedException from the write filter; the timeout throws.
+    ///     A write that ran out of time got no answer, so the page says only what failed, as its catch-all did.
+    ///     Red: drop OperationCanceledException from the write filter; the timeout throws.
     /// </summary>
     [Theory]
     [MemberData(nameof(Writes))]
-    public async Task A_resilience_rejection_on_a_write_is_no_answer(string write)
+    public async Task A_write_that_timed_out_is_no_answer(string write)
     {
-        var timedOut = await Write(Client(HttpResponseMessage () => throw new TimeoutRejectedException()), write);
-        var broken = await Write(Client(HttpResponseMessage () => throw new BrokenCircuitException()), write);
+        var timedOut = await Write(Client(HttpResponseMessage () => throw new TaskCanceledException("zqx-timeout")), write);
 
         timedOut.Error.Should().Be(RepositoriesApiClient.NoAnswer);
-        broken.Error.Should().Be(RepositoriesApiClient.NoAnswer);
+    }
+
+    private static RepositoriesApiClient GivingUp(ResilienceException exception)
+    {
+        var calls = Substitute.For<IApiCalls>();
+        calls.ReadAsync(Arg.Any<Func<CancellationToken, Task<HttpResponseMessage>>>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns<Task<HttpResponseMessage>>(_ => throw exception);
+        return new RepositoriesApiClient(new HttpClient(new StubHandler((_, _) => throw new InvalidOperationException("not sent"))) { BaseAddress = new Uri("http://localhost") }, calls);
     }
 }

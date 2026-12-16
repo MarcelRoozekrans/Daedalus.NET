@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using Daedalus.Application.DTOs;
 using Daedalus.Web.Services;
-using Polly.CircuitBreaker;
 
 namespace Daedalus.Tests.Unit.Web;
 
@@ -69,17 +68,17 @@ public sealed class ProjectApiClientTests
     }
 
     /// <summary>
-    ///     A request the resilience handler rejects, with its circuit open or its timeout spent, is a failure.
-    ///     Red: drop ExecutionRejectedException from the create filter; create throws.
+    ///     A write that ran out of time, its own 10 s in production, is a failure, not an exception.
+    ///     Red: drop OperationCanceledException from the create filter; create throws.
     ///     Red: the same in the update filter; update throws. Red: the same in the delete filter; delete throws.
     /// </summary>
     [Theory]
     [MemberData(nameof(Writes))]
-    public async Task A_resilience_rejection_is_a_failure_with_the_page_text(string write)
+    public async Task A_write_that_timed_out_is_a_failure_with_the_page_text(string write)
     {
-        var error = await Write(Throwing(new BrokenCircuitException("The circuit is now open.")), write);
+        var error = await Write(Throwing(new TaskCanceledException("zqx-timeout")), write);
 
-        error.Should().Be($"{Failing(write)}: The circuit is now open.");
+        error.Should().Be($"{Failing(write)}: zqx-timeout");
     }
 
     /// <summary>
@@ -175,7 +174,7 @@ public sealed class ProjectApiClientTests
         => Answering(CamelCase, "application/json");
 
     private static ProjectApiClient Client(Func<HttpResponseMessage> respond) =>
-        new(new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("http://localhost") });
+        new(new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("http://localhost") }, new ApiCalls());
 
     private sealed class StubHandler(Func<HttpResponseMessage> respond) : HttpMessageHandler
     {
