@@ -126,6 +126,8 @@ public class JsonSerializationBenchmarks
                     ))
                     .ToList(),
                 null,
+                null,
+                null,
                 null
             ))
             .ToList();

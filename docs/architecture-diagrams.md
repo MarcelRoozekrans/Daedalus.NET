@@ -838,7 +838,6 @@ graph TB
 
     subgraph Runtime["Language & Runtime"]
         DotNET["🟦 .NET 11"]
-        ZLINQ["ZLinq 1.5.4<br/>Zero-alloc LINQ"]
     end
 
     subgraph Cqrs["CQRS & Results"]
@@ -860,7 +859,7 @@ graph TB
     end
 
     subgraph Resilience["HTTP & Resilience"]
-        HTTPRES["Microsoft.Extensions.Http.Resilience 10.3<br/>AddStandardResilienceHandler"]
+        HTTPRES["ZeroAlloc.Resilience 4.1<br/>(source-generated proxies)"]
     end
 
     subgraph GitLibs["Git & scheduling libraries"]
@@ -910,9 +909,6 @@ graph TB
     API --> LIBGIT
     API --> CRONOS
 
-    API --> ZLINQ
-    DotNET --> ZLINQ
-
     API --> XUNIT
     API --> CONTAINERS
     BLAZOR --> PLAYWRIGHT
@@ -931,12 +927,9 @@ graph TB
 Mirroring the equivalent note in `CLAUDE.md` — absence cannot be discovered by reading code, so it only
 survives if it is written down:
 
-- **No `Polly` package dependency.** Resilient HTTP clients (GitHub/Azure DevOps pull-request factories)
-  use `Microsoft.Extensions.Http.Resilience`'s `AddStandardResilienceHandler(...)`
-  (`Daedalus.Infrastructure/Extensions/InfrastructureServiceExtensions.cs`, and
-  `Daedalus.Web/Program.cs`). `Polly` types appear in `using` directives only because
-  `Microsoft.Extensions.Http.Resilience` re-exposes them for configuring the pipeline — there is no
-  direct `PackageReference` to `Polly` anywhere in `src/`.
+- **No `Polly` and no `Microsoft.Extensions.Http.Resilience`.** Resilient HTTP clients declare
+  ZeroAlloc.Resilience attributes on an interface, compiled into a proxy: `IGitHubRestApi` and
+  `IAzureDevOpsRestApi` in Infrastructure, `IApiCalls` in Web (ADR-274, phase 3.8). Writes are sent once.
 - **No `ZeroAlloc.Specification` package and no `Specification<T>` pattern** anywhere in the solution.
 - **No generic `IRepository<T>`.** Repositories are one interface per aggregate in
   `Daedalus.Application/Abstractions/` (`ITaskRepository`, `IProjectRepository`,

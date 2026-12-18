@@ -5,8 +5,7 @@ using System.Text.RegularExpressions;
 using Daedalus.Domain.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Polly;
-using Polly.Timeout;
+using ZeroAlloc.Resilience;
 using ZeroAlloc.Rest.SystemTextJson;
 using ZeroAlloc.Results;
 
@@ -20,8 +19,9 @@ namespace Daedalus.Infrastructure.Services.GitHub;
 /// <remarks>
 ///     <para>
 ///     <b>Transport.</b> Two ZeroAlloc.Rest clients generated from <see cref="IGitHubRestApi"/>, over the named
-///     <c>HttpClient</c>s <see cref="ReadClientName"/> and <see cref="WriteClientName"/>, whose pipelines
-///     <c>InfrastructureServiceExtensions.AddGitHubApi</c> sets up. Everything that is not HTTP stays here: the activity
+///     <c>HttpClient</c>s <see cref="ReadClientName"/> and <see cref="WriteClientName"/>, whose handlers
+///     <c>InfrastructureServiceExtensions.AddGitHubApi</c> sets up. Each client is wrapped in the ZeroAlloc.Resilience
+///     proxy that <see cref="IGitHubRestApi"/>'s attributes declare: reads retry what is transient, writes go out once. Everything that is not HTTP stays here: the activity
 ///     sweep, paging, the 404-to-null rule of <see cref="GetIssueAsync"/> and the checks on GitHub's answers.
 ///     </para>
 ///     <para>
@@ -55,18 +55,28 @@ public sealed partial class GitHubApi : IGitHubReader, IGitHubWriter
 
     private static readonly SystemTextJsonSerializer Serializer = new(GitHubJsonContext.Default);
 
-    // The concrete generated type, not IGitHubRestApi: CA1859 asks for it, and nothing substitutes these fields.
-    private readonly GitHubRestApiClient _reads;
-    private readonly GitHubRestApiClient _writes;
+    // The concrete generated proxy, each around a generated client: CA1859 asks for it, and nothing substitutes these fields.
+    private readonly IGitHubRestApiResilienceProxy _reads;
+    private readonly IGitHubRestApiResilienceProxy _writes;
     private readonly GitHubOptions _options;
     private readonly IGitHubTokenSource _tokens;
     private readonly TimeProvider _clock;
     private readonly ILogger<GitHubApi> _logger;
 
+    /// <summary>With the policies <see cref="IGitHubRestApi"/>'s attributes declare.</summary>
     public GitHubApi(IHttpClientFactory httpClients, IOptions<GitHubOptions> options, IGitHubTokenSource tokens, TimeProvider clock, ILogger<GitHubApi> logger)
+        : this(httpClients, options, tokens, clock, logger, new GitHubRestApiResiliencePolicies())
+    {
+    }
+
+    /// <summary>With <paramref name="policies"/>, the singleton <c>AddGitHubApi</c> registers and tests replace.</summary>
+    internal GitHubApi(
+        IHttpClientFactory httpClients, IOptions<GitHubOptions> options, IGitHubTokenSource tokens, TimeProvider clock, ILogger<GitHubApi> logger,
+        GitHubRestApiResiliencePolicies policies)
     {
         ArgumentNullException.ThrowIfNull(httpClients);
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(policies);
 
         _options = options.Value;
         _tokens = tokens;
@@ -74,8 +84,10 @@ public sealed partial class GitHubApi : IGitHubReader, IGitHubWriter
         _logger = logger;
 
         var mapper = new GitHubErrorMapper(clock);
-        _reads = new GitHubRestApiClient(Rooted(httpClients.CreateClient(ReadClientName)), Serializer, mapper);
-        _writes = new GitHubRestApiClient(Rooted(httpClients.CreateClient(WriteClientName)), Serializer, mapper);
+        _reads = new IGitHubRestApiResilienceProxy(
+            new GitHubRestApiClient(Rooted(httpClients.CreateClient(ReadClientName)), Serializer, mapper), policies);
+        _writes = new IGitHubRestApiResilienceProxy(
+            new GitHubRestApiClient(Rooted(httpClients.CreateClient(WriteClientName)), Serializer, mapper), policies);
     }
 
     private string UserAgent => _options.UserAgent;
@@ -532,8 +544,9 @@ public sealed partial class GitHubApi : IGitHubReader, IGitHubWriter
     }
 
     /// <summary>
-    ///     Every call with an answer goes through here: the token first, so a missing one sends nothing, then the call. A
-    ///     Polly rejection, which no generated client maps, becomes a <see cref="GitHubError"/> too (ruling P13).
+    ///     Every call with an answer goes through here: the token first, so a missing one sends nothing, then the call. The
+    ///     generated client returns timeouts and transport failures as Results; a <see cref="ResilienceException"/>, which
+    ///     the proxy throws only when an attempt threw, becomes a <see cref="GitHubError"/> too (ruling P13).
     /// </summary>
     private async Task<Result<T, GitHubError>> CallAsync<T>(
         Func<string, CancellationToken, Task<Result<T, GitHubError>>> call, CancellationToken ct)
@@ -546,14 +559,9 @@ public sealed partial class GitHubApi : IGitHubReader, IGitHubWriter
         {
             return await call("Bearer " + token.Value, ct).ConfigureAwait(false);
         }
-        catch (TimeoutRejectedException)
+        catch (ResilienceException ex)
         {
-            return Result<T, GitHubError>.Failure(GitHubError.TimedOut());
-        }
-        catch (ExecutionRejectedException ex)
-        {
-            LogRejected(_logger, ex.GetType().Name);
-            return Result<T, GitHubError>.Failure(GitHubError.Rejected());
+            return Result<T, GitHubError>.Failure(FromResilience(ex));
         }
     }
 
@@ -570,15 +578,9 @@ public sealed partial class GitHubApi : IGitHubReader, IGitHubWriter
         {
             sent = await send("Bearer " + token.Value, ct).ConfigureAwait(false);
         }
-        catch (TimeoutRejectedException)
+        catch (ResilienceException ex)
         {
-            return Result<string, GitHubError>.Failure(GitHubError.TimedOut().ForWrite());
-        }
-        catch (ExecutionRejectedException ex)
-        {
-            LogRejected(_logger, ex.GetType().Name);
-            // A rejection is raised before the request goes out, so nothing can have landed: no ForWrite hint.
-            return Result<string, GitHubError>.Failure(GitHubError.Rejected());
+            return Result<string, GitHubError>.Failure(FromResilience(ex).ForWrite());
         }
 
         return sent.IsSuccess
@@ -644,6 +646,15 @@ public sealed partial class GitHubApi : IGitHubReader, IGitHubWriter
         return false;
     }
 
+    /// <summary>
+    ///     The attempts ran out on an exception (<see cref="IGitHubRestApi.IsTransientException"/>): an attempt cancelled
+    ///     by its timeout, or by the total one, is a timeout; a request that failed never got an answer from GitHub.
+    /// </summary>
+    private static GitHubError FromResilience(ResilienceException exception) =>
+        exception.Policy == ResiliencePolicy.Timeout || exception.InnerException is OperationCanceledException
+            ? GitHubError.TimedOut()
+            : GitHubError.NotSent();
+
     private static GitHubError Unexpected(string what) =>
         GitHubError.Unreadable($"GitHub's answer to {what} was not in the expected shape.");
 
@@ -657,7 +668,4 @@ public sealed partial class GitHubApi : IGitHubReader, IGitHubWriter
 
     [LoggerMessage(EventId = 511, Level = LogLevel.Warning, Message = "GitHub read failed in category {Category}: {Kind}")]
     private static partial void LogCategoryUnavailable(ILogger logger, string category, GitHubErrorKind kind);
-
-    [LoggerMessage(EventId = 512, Level = LogLevel.Warning, Message = "The resilience pipeline refused a GitHub request: {Rejection}")]
-    private static partial void LogRejected(ILogger logger, string rejection);
 }

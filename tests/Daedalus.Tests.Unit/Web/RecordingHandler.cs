@@ -38,16 +38,16 @@ internal sealed class RecordingHandler : HttpMessageHandler
     public RecordingHandler OnJson(string pathAndQuery, string json, HttpStatusCode code = HttpStatusCode.OK) =>
         On(pathAndQuery, () => Json(code, json));
 
-    public ApiClient Client() => new(Http());
+    public ApiClient Client() => new(Http(), new ApiCalls());
 
     /// <summary>The project client, whose writes go through this handler as its reads do.</summary>
-    public ProjectApiClient ProjectClient() => new(Http());
+    public ProjectApiClient ProjectClient() => new(Http(), new ApiCalls());
 
     /// <summary>The Git Repositories client, whose reads and writes go through this handler.</summary>
-    public RepositoriesApiClient RepositoriesClient() => new(Http());
+    public RepositoriesApiClient RepositoriesClient() => new(Http(), new ApiCalls());
 
     /// <summary>The Agent client, whose reads, writes and streamed turns go through this handler.</summary>
-    public AgentApiClient AgentClient() => new(Http());
+    public AgentApiClient AgentClient() => new(Http(), new ApiCalls());
 
     private HttpClient Http() => new(this, disposeHandler: false) { BaseAddress = new Uri("http://localhost") };
 

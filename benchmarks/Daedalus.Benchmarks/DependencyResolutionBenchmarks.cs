@@ -89,7 +89,7 @@ public class DependencyResolutionBenchmarks
 
     private static List<string> ResolveUnblockedTasks(List<TaskGraph> tasks, string completedTaskId)
     {
-        // Build lookup (this is the ZLinq path used in actual code)
+        // Build lookup with ZLinq, to compare with ResolveUnblockedTasksStandardLinq
         var taskStatusLookup = tasks
             .AsValueEnumerable()
             .ToDictionary(t => t.TaskId, t => t.Status, StringComparer.Ordinal);

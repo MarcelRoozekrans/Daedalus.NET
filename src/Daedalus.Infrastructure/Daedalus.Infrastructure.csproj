@@ -3,6 +3,8 @@
     <PropertyGroup>
         <TargetFramework />
         <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+        <!-- Trim and AOT analyzers on, warnings as errors: the native apps link this assembly (ADR-274). -->
+        <IsAotCompatible>true</IsAotCompatible>
         <Nullable>enable</Nullable>
         <LangVersion>13.0</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>
@@ -23,17 +25,17 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.AI" />
-        <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
         <PackageReference Include="ModelContextProtocol" />
         <PackageReference Include="Microsoft.Extensions.Configuration" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+        <PackageReference Include="Microsoft.Extensions.Http" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
         <PackageReference Include="ZeroAlloc.Results" />
+        <PackageReference Include="ZeroAlloc.Resilience" />
         <PackageReference Include="ZeroAlloc.Rest" />
         <PackageReference Include="ZeroAlloc.Rest.SystemTextJson" />
-        <PackageReference Include="ZLinq" />
         <PackageReference Include="LibGit2Sharp" />
         <!-- Phase 3.5: the data layer on ZeroAlloc.ORM. Maps and SQL classes live here, under Persistence/Orm, because
              the generator reads maps from the compilation that holds the queries (ruling R3). Npgsql and the async

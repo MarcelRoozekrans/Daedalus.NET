@@ -142,10 +142,11 @@ public sealed class SessionExpiryTests : IDisposable
     private static async Task<string?> CallAsync(ExpiredSession session, string call)
     {
         var http = session.Http;
-        var api = new ApiClient(http);
-        var agents = new AgentApiClient(http);
-        var projects = new ProjectApiClient(http);
-        var repositories = new RepositoriesApiClient(http);
+        var calls = ApiCallsHost.Resilient();
+        var api = new ApiClient(http, calls);
+        var agents = new AgentApiClient(http, calls);
+        var projects = new ProjectApiClient(http, calls);
+        var repositories = new RepositoriesApiClient(http, calls);
         return call switch
         {
             "ApiClient.GetTasksAsync" => (await api.GetTasksAsync()).Error,

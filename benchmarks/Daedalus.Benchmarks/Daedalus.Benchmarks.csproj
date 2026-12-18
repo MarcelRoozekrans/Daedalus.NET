@@ -18,6 +18,8 @@
 
     <ItemGroup>
         <PackageReference Include="BenchmarkDotNet" />
+        <!-- DependencyResolutionBenchmarks and DtoMappingBenchmarks use ZLinq, to compare it with standard LINQ; no project under src/ references it. -->
+        <PackageReference Include="ZLinq" />
     </ItemGroup>
 
 </Project>

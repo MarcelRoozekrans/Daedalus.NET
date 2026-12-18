@@ -1,3 +1,4 @@
+using ZeroAlloc.Resilience;
 using ZeroAlloc.Rest.Attributes;
 using ZeroAlloc.Results;
 
@@ -17,11 +18,36 @@ internal static class GitHubRestHeaders
 ///     the <see cref="System.Net.Http.HttpClient.BaseAddress"/> path of a GitHub Enterprise server is kept. An error body
 ///     is read up to 2 KiB, for <see cref="GitHubError.GitHubSaid"/> and to recognise a secondary rate limit only; it never
 ///     reaches <see cref="GitHubError.Message"/>.
+///     <para>
+///         ZeroAlloc.Resilience wraps the client in a proxy, so each attempt is one HTTP request through the named
+///         client's handlers. A read gets four attempts, transient failures only (<see cref="IsTransient"/>); a write gets
+///         one, since GitHub has no idempotency keys and a write sent again after a timeout or a 5xx can land twice.
+///     </para>
 /// </summary>
 [ZeroAllocRestClient(MaxErrorBodyBytes = 2048)]
 [ErrorMapper(typeof(GitHubErrorMapper))]
+[Retry(MaxAttempts = 4, BackoffMs = 2_000, Jitter = true, PerAttemptTimeoutMs = 15_000, RetryWhen = nameof(IsTransient),
+    RetryOnException = nameof(IsTransientException))]
+[Timeout(Ms = 60_000)]
 internal interface IGitHubRestApi
 {
+    /// <summary>
+    ///     What a read retries: a 5xx, a request that never got an answer, and a timeout, which includes a 408. Never a
+    ///     429 (spec amendment A1): waiting out Retry-After would hold the call for up to the total timeout, so the caller
+    ///     gets <see cref="GitHubError.RetryAt"/> instead.
+    /// </summary>
+    static bool IsTransient(GitHubError error) =>
+        error.Kind is GitHubErrorKind.Server or GitHubErrorKind.Transport or GitHubErrorKind.Timeout;
+
+    /// <summary>
+    ///     What a read retries of what the generated client throws: an attempt its per-attempt timeout cancelled, which
+    ///     the client rethrows as it would the caller's own cancellation, and a failed request. Anything else is a bug and
+    ///     reaches the caller unchanged; on a write it is also why the single attempt names this method, since an attempt
+    ///     that throws without it is wrapped in a <see cref="ResilienceException"/>.
+    /// </summary>
+    static bool IsTransientException(Exception exception) =>
+        exception is OperationCanceledException or HttpRequestException;
+
     [Get("repos/{owner}/{repo}")]
     [Header("Accept", Value = GitHubRestHeaders.Accept)]
     [Header("X-GitHub-Api-Version", Value = GitHubRestHeaders.ApiVersion)]
@@ -52,6 +78,7 @@ internal interface IGitHubRestApi
         string owner, string repo, int number,
         [Header("Authorization")] string authorization, [Header("User-Agent")] string userAgent, CancellationToken ct);
 
+    [Retry(MaxAttempts = 1, PerAttemptTimeoutMs = 15_000, RetryOnException = nameof(IsTransientException))]
     [Post("repos/{owner}/{repo}/pulls")]
     [Header("Accept", Value = GitHubRestHeaders.Accept)]
     [Header("X-GitHub-Api-Version", Value = GitHubRestHeaders.ApiVersion)]
@@ -74,6 +101,7 @@ internal interface IGitHubRestApi
         string owner, string repo, [Query] string since, [Query] string state, [Query(Name = "per_page")] int perPage, [Query] int? page,
         [Header("Authorization")] string authorization, [Header("User-Agent")] string userAgent, CancellationToken ct);
 
+    [Retry(MaxAttempts = 1, PerAttemptTimeoutMs = 15_000, RetryOnException = nameof(IsTransientException))]
     [Post("repos/{owner}/{repo}/issues")]
     [Header("Accept", Value = GitHubRestHeaders.Accept)]
     [Header("X-GitHub-Api-Version", Value = GitHubRestHeaders.ApiVersion)]
@@ -81,6 +109,7 @@ internal interface IGitHubRestApi
         string owner, string repo, [Body] GitHubCreateIssueBody body,
         [Header("Authorization")] string authorization, [Header("User-Agent")] string userAgent, CancellationToken ct);
 
+    [Retry(MaxAttempts = 1, PerAttemptTimeoutMs = 15_000, RetryOnException = nameof(IsTransientException))]
     [Post("repos/{owner}/{repo}/issues/{number}/comments")]
     [Header("Accept", Value = GitHubRestHeaders.Accept)]
     [Header("X-GitHub-Api-Version", Value = GitHubRestHeaders.ApiVersion)]
@@ -95,6 +124,7 @@ internal interface IGitHubRestApi
         string owner, string repo, int number, [Query] string since, [Query(Name = "per_page")] int perPage, [Query] int page,
         [Header("Authorization")] string authorization, [Header("User-Agent")] string userAgent, CancellationToken ct);
 
+    [Retry(MaxAttempts = 1, PerAttemptTimeoutMs = 15_000, RetryOnException = nameof(IsTransientException))]
     [Post("repos/{owner}/{repo}/issues/{number}/labels")]
     [Header("Accept", Value = GitHubRestHeaders.Accept)]
     [Header("X-GitHub-Api-Version", Value = GitHubRestHeaders.ApiVersion)]
@@ -102,6 +132,7 @@ internal interface IGitHubRestApi
         string owner, string repo, int number, [Body] GitHubLabelsBody body,
         [Header("Authorization")] string authorization, [Header("User-Agent")] string userAgent, CancellationToken ct);
 
+    [Retry(MaxAttempts = 1, PerAttemptTimeoutMs = 15_000, RetryOnException = nameof(IsTransientException))]
     [Patch("repos/{owner}/{repo}/issues/{number}")]
     [Header("Accept", Value = GitHubRestHeaders.Accept)]
     [Header("X-GitHub-Api-Version", Value = GitHubRestHeaders.ApiVersion)]

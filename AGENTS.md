@@ -44,6 +44,10 @@ counter and its baseline, live-run and measure scripts). `BenchmarkDotNet.Artifa
 
 ## Build and test
 
+Target frameworks: the apps (Api, Cli, Migrations, AppHost, Sandbox, Web) target and publish for `net11.0`, the
+framework this repository picks under ADR-251 of the product-line standards. The libraries under `src/` (Domain,
+Application, Infrastructure, Agents, ServiceDefaults) multi-target `net10.0;net11.0`.
+
 SDK: `global.json` pins `11.0.101` with `rollForward: disable`, so exactly that SDK builds the repo; 10.0.4xx
 SDKs cannot. There is no other `global.json`. Runtimes: `Daedalus.Tests.Unit`, `.Integration`, `.Playwright.*` and
 `.NativeApiHost` target `net11.0`. `Daedalus.Tests.Unit.Domain`, `.Application` and `.Infrastructure` multi-target
@@ -116,6 +120,9 @@ just as well.
 - `dotnet build`, `dotnet test` and non-AOT publishes are fine, one at a time.
 - If a local AOT check is unavoidable: one target, never in parallel with another build, only when
   `free -g` shows at least 16 GB available, and stop after one OOM instead of retrying.
+- Every library under `src/` sets `IsAotCompatible` and builds with no trim or AOT warnings. `Daedalus.Web`
+  is the one Native AOT exception; [ADR-274](docs/adr/0274-daedalus-web-aot-exception-and-zeroalloc-fit.md)
+  says why, and where ZeroAlloc.Scheduling and ZeroAlloc.Resilience fit.
 
 ### Pattern library: ZeroAlloc.Results (not CSharpFunctionalExtensions)
 
@@ -176,9 +183,10 @@ is unversioned. The pattern: `docs/development-guide.md`, "API endpoints".
 
 ### Not in this codebase
 
-- No `Polly` package dependency. Resilient HTTP clients use
-  `Microsoft.Extensions.Http.Resilience`'s `AddStandardResilienceHandler(...)`
-  (see `Daedalus.Infrastructure/Extensions/InfrastructureServiceExtensions.cs`).
+- No `Polly` and no `Microsoft.Extensions.Http.Resilience`. Resilient HTTP clients
+  declare ZeroAlloc.Resilience attributes on an interface: `IGitHubRestApi` and
+  `IAzureDevOpsRestApi` in Infrastructure, `IApiCalls` in Web (ADR-274). A write
+  is sent once.
 - No `ZeroAlloc.Specification` package and no `Specification<T>` pattern.
 - No generic `IRepository<T>` — repositories are one interface per aggregate
   (`ITaskRepository`, `IProjectRepository`, ...) in `Application/Abstractions/`.
@@ -191,9 +199,8 @@ is unversioned. The pattern: `docs/development-guide.md`, "API endpoints".
   `ILogger.LogXxx()` in anything performance-sensitive.
 - Primary constructors for DI everywhere; never mix one with a second,
   traditional constructor on the same class.
-- `ZLinq`'s `AsValueEnumerable()` for hot-path LINQ — minor, not the default;
-  no file under `src/` uses it since phase 2.8, only the benchmarks. Standard
-  LINQ is fine elsewhere.
+- Standard LINQ. `ZLinq` is referenced only by `benchmarks/Daedalus.Benchmarks`, where
+  `DependencyResolutionBenchmarks` and `DtoMappingBenchmarks` compare it with standard LINQ; no project under `src/` references it.
 - Clean Architecture layering (Domain has no dependency on Application/
   Infrastructure/Api) and the other architecture rules live in the Ariadne
   pack `.architecture/rules.yaml`, checked by

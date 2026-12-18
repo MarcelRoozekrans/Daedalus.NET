@@ -6,7 +6,6 @@ using Daedalus.Web.State.Agent;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Polly.CircuitBreaker;
 using ZeroAlloc.Flux;
 using ZeroAlloc.Flux.Generated;
 
@@ -163,7 +162,7 @@ public sealed class AgentEffectsTests : IDisposable
     }
 
     /// <summary>
-    ///     A failure the page did not expect, such as the resilience handler's open circuit, shows its type as the page
+    ///     A failure the page did not expect, such as an InvalidOperationException, shows its type as the page
     ///     always did, and is logged with the type alone.
     ///     Red: drop the catch-all in StreamAsync; the exception escapes.
     ///     Red: drop the LogTurnFailed call; no warning.
@@ -172,13 +171,13 @@ public sealed class AgentEffectsTests : IDisposable
     public async Task An_unexpected_failure_shows_its_type()
     {
         await OpenedAsync();
-        _handler.On(StreamA, new Func<HttpResponseMessage>(() => throw new BrokenCircuitException(Secret)));
+        _handler.On(StreamA, new Func<HttpResponseMessage>(() => throw new InvalidOperationException(Secret)));
 
         await _effects.SendAsync(A, Prompt, CancellationToken.None);
 
-        _store.Value.Error.Should().Be(new AgentError("Error", "Unexpected error while streaming: BrokenCircuitException", null));
+        _store.Value.Error.Should().Be(new AgentError("Error", "Unexpected error while streaming: InvalidOperationException", null));
         _store.Value.Streaming.Should().BeFalse();
-        _logger.Entries.Should().ContainSingle().Which.Message.Should().Contain("BrokenCircuitException").And.NotContain(Secret);
+        _logger.Entries.Should().ContainSingle().Which.Message.Should().Contain("InvalidOperationException").And.NotContain(Secret);
     }
 
     /// <summary>

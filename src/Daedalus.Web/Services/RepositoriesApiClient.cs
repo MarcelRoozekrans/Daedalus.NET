@@ -2,8 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Daedalus.Web.Auth;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Polly;
-using Polly.Timeout;
 
 namespace Daedalus.Web.Services;
 
@@ -30,7 +28,7 @@ public sealed record RepositoryListing(IReadOnlyList<RepositoryConfigurationDto>
 ///     returns <see cref="SessionExpiry.SigningInAgain"/>, and a request whose caller went away returns
 ///     <see cref="Cancelled"/>, which an effect drops.
 /// </summary>
-public sealed class RepositoriesApiClient(HttpClient httpClient)
+public sealed class RepositoriesApiClient(HttpClient httpClient, IApiCalls calls)
 {
     private const string Path = "/api/repositories";
 
@@ -48,14 +46,14 @@ public sealed class RepositoriesApiClient(HttpClient httpClient)
 
     /// <summary>
     ///     Every repository, or <see cref="RepositoryListing.Denied"/> for a 403. Any other refusal reads "The server
-    ///     answered {status}.", a timeout <see cref="TimedOut"/>, and a request that failed, one the resilience handler
-    ///     rejected with its circuit open, or a body that is not the list the exception's own message.
+    ///     answered {status}.", a timeout <see cref="TimedOut"/>, and a request that failed or a body that is not the list
+    ///     the exception's own message. In production a transient failure is retried first (<see cref="IApiCalls"/>).
     /// </summary>
     public async Task<Result<RepositoryListing>> GetAllAsync(CancellationToken ct)
     {
         try
         {
-            using var response = await httpClient.GetAsync(new Uri(Path, UriKind.Relative), ct);
+            using var response = await calls.ReadAsync(token => httpClient.GetAsync(new Uri(Path, UriKind.Relative), token), ct);
             if (response.StatusCode == HttpStatusCode.Forbidden)
             {
                 return Result<RepositoryListing>.Success(RepositoryListing.Denied);
@@ -77,13 +75,13 @@ public sealed class RepositoriesApiClient(HttpClient httpClient)
         {
             return Result<RepositoryListing>.Failure(Cancelled);
         }
-        catch (Exception ex) when (ex is TaskCanceledException or TimeoutRejectedException)
+        catch (TaskCanceledException)
         {
-            // Not cancelled by the caller, so a timeout ran out: the client's own, or the resilience handler's, which in
-            // production fires first.
+            // Not cancelled by the caller, so a timeout ran out: the client's own, or in production the IApiCalls proxy's,
+            // which fires first.
             return Result<RepositoryListing>.Failure(TimedOut);
         }
-        catch (Exception ex) when (ex is HttpRequestException or ExecutionRejectedException or JsonException or NotSupportedException)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or NotSupportedException)
         {
             return Result<RepositoryListing>.Failure(ex.Message);
         }
@@ -91,15 +89,15 @@ public sealed class RepositoriesApiClient(HttpClient httpClient)
 
     /// <summary>Adds a repository. The created repository in the 201's body is not read: the page reloads the list.</summary>
     public Task<Result> CreateAsync(CreateRepositoryConfigurationDto repository, CancellationToken ct = default) =>
-        SendAsync(token => httpClient.PostAsJsonAsync(Path, repository, WebJsonContext.Default.CreateRepositoryConfigurationDto, token), ct);
+        SendAsync(token => calls.WriteAsync(t => httpClient.PostAsJsonAsync(Path, repository, WebJsonContext.Default.CreateRepositoryConfigurationDto, t), token), ct);
 
     /// <summary>Updates a repository; the server answers 204.</summary>
     public Task<Result> UpdateAsync(Guid id, UpdateRepositoryConfigurationDto repository, CancellationToken ct = default) =>
-        SendAsync(token => httpClient.PutAsJsonAsync($"{Path}/{id}", repository, WebJsonContext.Default.UpdateRepositoryConfigurationDto, token), ct);
+        SendAsync(token => calls.WriteAsync(t => httpClient.PutAsJsonAsync($"{Path}/{id}", repository, WebJsonContext.Default.UpdateRepositoryConfigurationDto, t), token), ct);
 
     /// <summary>Deletes a repository; the server answers 204.</summary>
     public Task<Result> DeleteAsync(Guid id, CancellationToken ct = default) =>
-        SendAsync(token => httpClient.DeleteAsync(new Uri($"{Path}/{id}", UriKind.Relative), token), ct);
+        SendAsync(token => calls.WriteAsync(t => httpClient.DeleteAsync(new Uri($"{Path}/{id}", UriKind.Relative), t), token), ct);
 
     /// <summary>
     ///     Tests the connection to a repository. The page branches only on success, so the server's
@@ -107,13 +105,12 @@ public sealed class RepositoriesApiClient(HttpClient httpClient)
     /// </summary>
     public Task<Result> TestConnectionAsync(Guid id, CancellationToken ct = default) =>
         SendAsync(
-            token => httpClient.PostAsync(new Uri($"{Path}/{id}/test-connection", UriKind.Relative), content: null, token),
+            token => calls.WriteAsync(t => httpClient.PostAsync(new Uri($"{Path}/{id}/test-connection", UriKind.Relative), content: null, t), token),
             ct);
 
     /// <summary>
     ///     Sends a write whose success body is not read. A refusal reads "The server answered {status}.", and a caller that
-    ///     went away is <see cref="Cancelled"/>. A request that failed, timed out, was rejected by the resilience handler or
-    ///     whose body could not be written is
+    ///     went away is <see cref="Cancelled"/>. A request that failed, timed out or whose body could not be written is
     ///     <see cref="NoAnswer"/>, as the page's catch-all once made it "Failed to … repository.".
     /// </summary>
     private static async Task<Result> SendAsync(Func<CancellationToken, Task<HttpResponseMessage>> send, CancellationToken ct)
@@ -133,8 +130,7 @@ public sealed class RepositoriesApiClient(HttpClient httpClient)
         {
             return Result.Failure(Cancelled);
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or ExecutionRejectedException
-                                       or JsonException or NotSupportedException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
         {
             return Result.Failure(NoAnswer);
         }
