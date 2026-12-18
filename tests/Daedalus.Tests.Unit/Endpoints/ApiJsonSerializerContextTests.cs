@@ -80,7 +80,7 @@ public sealed class ApiJsonSerializerContextTests
 
         // Red: PropertyNameCaseInsensitive = false on the context leaves both members null.
         parsed.Should().NotBeNull();
-        parsed!.Title.Should().Be("upper");
+        parsed.Title.Should().Be("upper");
         parsed.Description.Should().Be("mixed");
     }
 

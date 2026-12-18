@@ -38,14 +38,14 @@ public class UpdateTaskDtoWhenGuardTests
         // EstimatedComplexity carry InclusiveBetweenAttribute, ParallelGroup carries
         // GreaterThanOrEqualToAttribute, and both expose a public "When" property. Finding "the range attribute
         // with a When property" is stable across which specific range attribute a property happens to use.
-        var rangeAttribute = property!.GetCustomAttributes(inherit: false)
+        var rangeAttribute = property.GetCustomAttributes(inherit: false)
             .SingleOrDefault(a => a.GetType().GetProperty("When") is not null);
 
         rangeAttribute.Should().NotBeNull(
             $"{propertyName} must carry a range-validation attribute with a When guard, otherwise an omitted " +
             "(null) value is coerced to 0 and re-validated against the range");
 
-        var whenValue = rangeAttribute!.GetType().GetProperty("When")!.GetValue(rangeAttribute) as string;
+        var whenValue = rangeAttribute.GetType().GetProperty("When")!.GetValue(rangeAttribute) as string;
 
         whenValue.Should().Be(expectedGuardMethod,
             $"{propertyName}'s range attribute must guard with {expectedGuardMethod} so an omitted (null) " +

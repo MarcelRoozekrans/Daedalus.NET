@@ -90,7 +90,7 @@ public sealed partial class RunHubConnection(
     {
         await _disposing.CancelAsync();
         await _retrying;
-        await _gate.WaitAsync();
+        await _gate.WaitAsync(CancellationToken.None);
         try
         {
             if (_connection is not null)

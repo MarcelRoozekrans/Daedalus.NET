@@ -421,8 +421,8 @@ public class RepositoryConfigurationEntityTests
 
         // Assert
         entity.ModifiedAt.Should().NotBeNull();
-        entity.ModifiedAt!.Value.Should().BeOnOrAfter(beforeUpdate);
-        entity.ModifiedAt!.Value.Should().BeOnOrBefore(afterUpdate);
+        entity.ModifiedAt.Value.Should().BeOnOrAfter(beforeUpdate);
+        entity.ModifiedAt.Value.Should().BeOnOrBefore(afterUpdate);
     }
 
     [Fact]
@@ -565,8 +565,8 @@ public class RepositoryConfigurationEntityTests
 
         // Assert
         entity.LastUsedAt.Should().NotBeNull();
-        entity.LastUsedAt!.Value.Should().BeOnOrAfter(beforeUsage);
-        entity.LastUsedAt!.Value.Should().BeOnOrBefore(afterUsage);
+        entity.LastUsedAt.Value.Should().BeOnOrAfter(beforeUsage);
+        entity.LastUsedAt.Value.Should().BeOnOrBefore(afterUsage);
     }
 
     [Fact]
@@ -632,8 +632,8 @@ public class RepositoryConfigurationEntityTests
 
         // Assert
         entity.ModifiedAt.Should().NotBeNull();
-        entity.ModifiedAt!.Value.Should().BeOnOrAfter(beforeDeactivation);
-        entity.ModifiedAt!.Value.Should().BeOnOrBefore(afterDeactivation);
+        entity.ModifiedAt.Value.Should().BeOnOrAfter(beforeDeactivation);
+        entity.ModifiedAt.Value.Should().BeOnOrBefore(afterDeactivation);
     }
 
     #endregion

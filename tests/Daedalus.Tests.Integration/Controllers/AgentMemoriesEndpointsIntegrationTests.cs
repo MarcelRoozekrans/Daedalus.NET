@@ -64,7 +64,7 @@ public sealed class AgentMemoriesEndpointsIntegrationTests(PostgresFixture fixtu
 
         seen.Should().NotBeNull();
         // Red: OwnerIds = VisibleOwners(caller, config).Take(1).ToList() in List; the shared owner is lost.
-        seen!.OwnerIds.Should().Equal("alice", Shared);
+        seen.OwnerIds.Should().Equal("alice", Shared);
         // Red: Kinds = memoryKind is null ? null : [] in the query List builds; the kind filter is lost.
         seen.Kinds.Should().ContainSingle().Which.Value.Should().Be("learning", "kinds are lower-case identifiers");
         // Red: Math.Clamp(pageSize.ValueOr(DefaultPageSize), 1, MaxPageSize - 50) in List; the bound is no longer the Thalos one.

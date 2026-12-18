@@ -203,14 +203,14 @@ public sealed class RunRecordGoldenTests
         var read = NodeSelectionRecord.Parse(CapturedNodeSelection);
 
         read.Should().NotBeNull();
-        read!.Model.Should().Be("cheap");
+        read.Model.Should().Be("cheap");
         read.ToolFilter.Should().Equal("workspace__*", Awkward);
         read.Level.Should().Be("hard");
         read.KeptFamilies.Should().Be(2);
         read.Fallback.Should().BeNull();
         read.Confidence.Should().Be(0.875);
         read.Answers.Should().NotBeNull();
-        read.Answers!.QuestionSet.Should().Be(3);
+        read.Answers.QuestionSet.Should().Be(3);
         read.Answers.Demand.Should().Be("Hard");
         read.Answers.DemandConfidence.Should().Be(0.875);
         read.Answers.Families.Should().Equal(new Dictionary<string, double>(StringComparer.Ordinal) { ["roslyn"] = 0.1, ["sandbox"] = 0.8 });

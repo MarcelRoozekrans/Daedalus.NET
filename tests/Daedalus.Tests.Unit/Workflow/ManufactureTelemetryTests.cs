@@ -132,7 +132,7 @@ public sealed class ManufactureTelemetryTests
         await RealStarter("sandbox").StartAsync(new ManufactureStartRequest("intent", "sandbox", Starter), CancellationToken.None);
 
         parent.Should().NotBeNull();
-        parent!.GetTagItem(ManufactureTelemetry.RepositoryTag).Should().BeNull();
+        parent.GetTagItem(ManufactureTelemetry.RepositoryTag).Should().BeNull();
     }
 
     /// <summary>The real starter over substitutes. No active process version, so an allow-listed start fails cleanly.</summary>

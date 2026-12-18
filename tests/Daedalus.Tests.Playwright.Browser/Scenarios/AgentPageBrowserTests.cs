@@ -205,7 +205,7 @@ public class AgentPageBrowserTests : BrowserTestBase
         await Expect(_agentPage.MemoryItems).ToHaveCountAsync(2).ConfigureAwait(false);
 
         // 4. …and it stays forgotten: a full reload re-reads the list from the API
-        await _agentPage.NavigateToSessionAsync(sessionId!).ConfigureAwait(false);
+        await _agentPage.NavigateToSessionAsync(sessionId).ConfigureAwait(false);
         await _agentPage.OpenMemoriesAsync().ConfigureAwait(false);
         await Expect(_agentPage.MemoryItems).ToHaveCountAsync(2).ConfigureAwait(false);
         await Expect(_agentPage.MemoriesPanel).Not.ToContainTextAsync(E2EServerFixture.DisposableMemoryText).ConfigureAwait(false);
@@ -229,7 +229,7 @@ public class AgentPageBrowserTests : BrowserTestBase
         await Expect(_agentPage.SendButton).ToBeVisibleAsync().ConfigureAwait(false);
 
         // Full reload: transcript must come back from the API (the store), not from page state.
-        await _agentPage.NavigateToSessionAsync(sessionId!).ConfigureAwait(false);
+        await _agentPage.NavigateToSessionAsync(sessionId).ConfigureAwait(false);
 
         await Expect(_agentPage.UserMessages).ToHaveCountAsync(1).ConfigureAwait(false);
         await Expect(_agentPage.UserMessages.First).ToContainTextAsync("remember me").ConfigureAwait(false);

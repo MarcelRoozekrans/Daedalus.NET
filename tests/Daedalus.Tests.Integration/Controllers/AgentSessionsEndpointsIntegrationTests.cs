@@ -218,7 +218,7 @@ public sealed class AgentSessionsEndpointsIntegrationTests(PostgresFixture fixtu
         dto.TurnId.Should().Be(turnId.ToString());
         dto.Text.Should().Be("answer");
         seen.Should().NotBeNull();
-        seen!.SessionId.Should().Be(sessionId);
+        seen.SessionId.Should().Be(sessionId);
         // Red: pass string.Empty in place of request.Value!.Text to the AgentTurnRequest in RunTurn.
         seen.Text.Should().Be("question");
         seen.Caller.Id.Should().Be("alice");

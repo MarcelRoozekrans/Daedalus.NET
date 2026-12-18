@@ -309,7 +309,7 @@ public sealed class ApiThalosConfigurationTests
         var runScoped = servers["roslyn"].RunScoped;
         runScoped.Should().NotBeNull("a workflow turn must never be served by the host's own solution");
         // Red: point the run's server at the host solution, i.e. drop the placeholder from args.
-        runScoped!.Args.Should().Contain("${run.workspace.solution}");
+        runScoped.Args.Should().Contain("${run.workspace.solution}");
         // Red: set readyTool to another tool, or remove it.
         runScoped.ReadyTool.Should().Be("list_solutions");
         // Red: set reload to "none".

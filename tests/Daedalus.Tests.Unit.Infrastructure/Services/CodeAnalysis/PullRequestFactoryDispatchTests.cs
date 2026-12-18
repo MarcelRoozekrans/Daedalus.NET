@@ -38,7 +38,7 @@ public sealed class PullRequestFactoryDispatchTests
             "https://github.com/owner/repo", "feature", "main", "title", "description");
 
         githubHandler.LastRequestUri.Should().NotBeNull("a GitHub URL must reach the GitHub factory's HTTP client");
-        githubHandler.LastRequestUri!.Host.Should().Be("api.github.com");
+        githubHandler.LastRequestUri.Host.Should().Be("api.github.com");
         azureHandler.LastRequestUri.Should().BeNull("a GitHub URL must never reach the Azure DevOps factory");
     }
 
@@ -53,7 +53,7 @@ public sealed class PullRequestFactoryDispatchTests
             "https://dev.azure.com/org/project/_git/repo", "feature", "main", "title", "description");
 
         azureHandler.LastRequestUri.Should().NotBeNull("an Azure DevOps URL must reach the Azure DevOps factory's HTTP client");
-        azureHandler.LastRequestUri!.Host.Should().Be("dev.azure.com");
+        azureHandler.LastRequestUri.Host.Should().Be("dev.azure.com");
         githubHandler.LastRequestUri.Should().BeNull("an Azure DevOps URL must never reach the GitHub factory");
     }
 
@@ -72,7 +72,7 @@ public sealed class PullRequestFactoryDispatchTests
         await sut.FindOpenPullRequestAsync("https://github.com/owner/repo.git", "manufacture/abc");
 
         githubHandler.LastRequestUri.Should().NotBeNull("a GitHub URL must reach the GitHub factory's HTTP client");
-        githubHandler.LastRequestUri!.AbsolutePath.Should().Be("/repos/owner/repo/pulls");
+        githubHandler.LastRequestUri.AbsolutePath.Should().Be("/repos/owner/repo/pulls");
     }
 
     /// <summary>

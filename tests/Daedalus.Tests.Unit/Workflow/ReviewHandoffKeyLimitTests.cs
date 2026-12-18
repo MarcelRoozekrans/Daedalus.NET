@@ -157,7 +157,7 @@ public sealed class ReviewHandoffKeyLimitTests
 
         inner.FailureMessage.Should().BeNull();
         inner.Completed.Should().NotBeNull();
-        inner.Completed!.Outcome.Should().Be("changed");
+        inner.Completed.Outcome.Should().Be("changed");
         inner.Completed.Variables.Should().HaveCount(2, "the decorator checks the report, and rewrites it only to enforce authorship");
     }
 
@@ -185,7 +185,7 @@ public sealed class ReviewHandoffKeyLimitTests
 
         inner.FailureMessage.Should().BeNull("the reported variables are dropped before the cap is checked");
         inner.Completed.Should().NotBeNull();
-        inner.Completed!.Outcome.Should().Be("rejected", "the outcome passes through unchanged");
+        inner.Completed.Outcome.Should().Be("rejected", "the outcome passes through unchanged");
         inner.Completed.Usage.Should().Be(usage, "so does the usage");
         inner.Completed.Variables.Should().BeEmpty("no review variable reaches the inner store");
     }
@@ -323,6 +323,6 @@ public sealed class ReviewHandoffKeyLimitTests
         // If the field moves or is renamed, this must fail loudly rather than skip: a drift guard that quietly
         // stops looking is the shape this codebase keeps producing.
         field.Should().NotBeNull("Thalos.Workflow.WorkflowVariableBlock.MaxVariableKeys is what this constant mirrors");
-        field!.GetRawConstantValue().Should().Be(ReviewHandoffWorkflowStore.MaxVariableKeys);
+        field.GetRawConstantValue().Should().Be(ReviewHandoffWorkflowStore.MaxVariableKeys);
     }
 }

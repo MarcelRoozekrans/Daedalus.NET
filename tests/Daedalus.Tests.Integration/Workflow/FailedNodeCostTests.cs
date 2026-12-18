@@ -63,7 +63,7 @@ public sealed class FailedNodeCostTests(PostgresFixture fixture)
         var summary = await SummaryWithManufactureAsync(client);
         var view = await client.GetFromJsonAsync<WorkflowRunView>($"/api/workflow-runs/{runId}");
 
-        var manufacture = summary!.BySource.Should().ContainSingle(s => string.Equals(s.Key, CostSources.Manufacture, StringComparison.Ordinal)).Subject;
+        var manufacture = summary.BySource.Should().ContainSingle(s => string.Equals(s.Key, CostSources.Manufacture, StringComparison.Ordinal)).Subject;
         (manufacture.InputTokens + manufacture.OutputTokens).Should().Be(155_138);
         manufacture.Entries.Should().Be(1, "one node failed, and it is one entry");
         view!.Steps.Where(s => string.Equals(s.Kind, nameof(WorkflowEventKind.Failed), StringComparison.Ordinal)).Should().ContainSingle()

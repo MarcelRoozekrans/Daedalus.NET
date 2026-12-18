@@ -1004,7 +1004,7 @@ public sealed class ManufactureSandboxEndToEndTests(SandboxImageFixture docker)
         {
             var result = contents.OfType<FunctionResultContent>().FirstOrDefault(r => string.Equals(r.CallId, call.CallId, StringComparison.Ordinal));
             result.Should().NotBeNull($"the model's '{call.Name}' call '{call.CallId}' must have been answered before the model was asked again");
-            results.Add((call.Name, result!.Result is JsonElement json && json.ValueKind == JsonValueKind.String ? json.GetString()! : result.Result?.ToString() ?? ""));
+            results.Add((call.Name, result.Result is JsonElement json && json.ValueKind == JsonValueKind.String ? json.GetString()! : result.Result?.ToString() ?? ""));
         }
 
         return results;

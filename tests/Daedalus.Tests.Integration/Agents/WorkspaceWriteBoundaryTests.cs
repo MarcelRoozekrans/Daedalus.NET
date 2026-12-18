@@ -283,7 +283,7 @@ public sealed class WorkspaceWriteBoundaryTests(PostgresFixture fixture) : IAsyn
         await executor.RunAsync("scout", "digest", schedule.PrincipalId, schedule.Roles, CancellationToken.None);
 
         captured.Should().NotBeNull();
-        return captured!.Caller;
+        return captured.Caller;
     }
 
     /// <summary>The host's own <c>workspace__*</c> tools, over its registered <see cref="RunWorkspaceToolOptions"/>.</summary>
@@ -293,6 +293,6 @@ public sealed class WorkspaceWriteBoundaryTests(PostgresFixture fixture) : IAsyn
     {
         var workspace = await host.Factory.Services.GetRequiredService<IRunWorkspaceProvider>().FindAsync(run.Id, CancellationToken.None);
         workspace.Should().NotBeNull("the starter creates the run's worktree");
-        return workspace!.Root;
+        return workspace.Root;
     }
 }

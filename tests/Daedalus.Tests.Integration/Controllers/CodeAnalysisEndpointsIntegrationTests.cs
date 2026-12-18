@@ -81,7 +81,7 @@ public sealed class CodeAnalysisEndpointsIntegrationTests : IAsyncLifetime
         // Assert
         // Red: string.Join(',', escaped.Take(0)) in place of string.Join(',', escaped) in SubmitAnalysis; no requirement reaches Create.
         capturedRequest.Should().NotBeNull();
-        capturedRequest!.Requirements.Should().NotBeNullOrEmpty();
+        capturedRequest.Requirements.Should().NotBeNullOrEmpty();
         capturedRequest.Requirements.Should().Contain("requirement 1");
         capturedRequest.Requirements.Should().Contain("requirement 2");
     }
@@ -111,7 +111,7 @@ public sealed class CodeAnalysisEndpointsIntegrationTests : IAsyncLifetime
         // Assert
         // Red: Count: > 0 or 0 in place of Count: > 0 in the requirements pattern of SubmitAnalysis; "[]" is passed on.
         capturedRequest.Should().NotBeNull();
-        capturedRequest!.Requirements.Should().BeNullOrEmpty();
+        capturedRequest.Requirements.Should().BeNullOrEmpty();
     }
 
     [Fact(Timeout = 5000)]
@@ -855,7 +855,7 @@ public sealed class CodeAnalysisEndpointsIntegrationTests : IAsyncLifetime
     {
         context.Request.QueryString = new QueryString(queryString);
         var parameter = typeof(CodeAnalysisEndpoints).GetMethod(nameof(CodeAnalysisEndpoints.GetByRepository))!.GetParameters()[0];
-        return (await BindVia<ApiQuery<string>>(context, parameter))!;
+        return (await BindVia<ApiQuery<string>>(context, parameter));
     }
 
     private static async Task<TSelf> BindVia<TSelf>(HttpContext context, ParameterInfo parameter)

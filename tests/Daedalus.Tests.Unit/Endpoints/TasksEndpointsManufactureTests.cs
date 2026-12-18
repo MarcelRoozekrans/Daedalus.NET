@@ -42,8 +42,8 @@ public sealed class TasksEndpointsManufactureTests : IAsyncLifetime
     public TasksEndpointsManufactureTests()
     {
         _workflow.Repositories.Add(new RepositoryConfig { Name = "daedalus-sandbox", Remote = "https://github.com/o/daedalus-sandbox" });
-        _runs.ReadAsync(Guid.Empty, default).ReturnsForAnyArgs(new ValueTask<WorkflowRunStatus>(WorkflowRunStatus.Unknown));
-        _tasks.UpdateAsync(default!, default).ReturnsForAnyArgs(Result.Success());
+        _runs.ReadAsync(Guid.Empty, CancellationToken.None).ReturnsForAnyArgs(new ValueTask<WorkflowRunStatus>(WorkflowRunStatus.Unknown));
+        _tasks.UpdateAsync(default!, CancellationToken.None).ReturnsForAnyArgs(Result.Success());
         var identity = new ClaimsIdentity([new Claim("sub", "u-dev"), new Claim(ClaimTypes.Role, "developer")], authenticationType: "test");
         _context = EndpointTestContext.Create(_services);
         _context.User = new ClaimsPrincipal(identity);
@@ -83,7 +83,7 @@ public sealed class TasksEndpointsManufactureTests : IAsyncLifetime
     [Fact]
     public async Task A_missing_task_is_404()
     {
-        _tasks.GetByIdAsync(Guid.Empty, default).ReturnsForAnyArgs(Result<DomainTask>.Failure("Task x not found"));
+        _tasks.GetByIdAsync(Guid.Empty, CancellationToken.None).ReturnsForAnyArgs(Result<DomainTask>.Failure("Task x not found"));
 
         // Red: StatusCodes.Status400BadRequest in place of Status404NotFound in Manufacture's TaskNotFound case.
         StatusOf(await Manufacture(Guid.NewGuid())).Should().Be(StatusCodes.Status404NotFound);
@@ -113,7 +113,7 @@ public sealed class TasksEndpointsManufactureTests : IAsyncLifetime
     public async Task An_unavailable_starter_is_503_with_retry_after()
     {
         var task = Given("https://github.com/o/daedalus-sandbox");
-        _starter.StartAsync(default!, default).ReturnsForAnyArgs(new ValueTask<Result<Guid, ManufactureStartFailure>>(
+        _starter.StartAsync(default!, CancellationToken.None).ReturnsForAnyArgs(new ValueTask<Result<Guid, ManufactureStartFailure>>(
             Result<Guid, ManufactureStartFailure>.Failure(new ManufactureStartFailure(ManufactureStartFailureKind.Unavailable, "down"))));
 
         // Red: ApiProblem.Of(context, StatusCodes.Status500InternalServerError, start.Message) in place of
@@ -127,7 +127,7 @@ public sealed class TasksEndpointsManufactureTests : IAsyncLifetime
     {
         var task = Given("https://github.com/o/daedalus-sandbox");
         var runId = Guid.NewGuid();
-        _starter.StartAsync(default!, default).ReturnsForAnyArgs(new ValueTask<Result<Guid, ManufactureStartFailure>>(
+        _starter.StartAsync(default!, CancellationToken.None).ReturnsForAnyArgs(new ValueTask<Result<Guid, ManufactureStartFailure>>(
             Result<Guid, ManufactureStartFailure>.Success(runId)));
 
         var created = (await Manufacture(task.Id)).Result.Should().BeOfType<Created<StartWorkflowRunResponse>>().Subject;
@@ -153,9 +153,9 @@ public sealed class TasksEndpointsManufactureTests : IAsyncLifetime
     private DomainTask GivenStartedRun(Guid runId, string saveError)
     {
         var task = Given("https://github.com/o/daedalus-sandbox");
-        _starter.StartAsync(default!, default).ReturnsForAnyArgs(new ValueTask<Result<Guid, ManufactureStartFailure>>(
+        _starter.StartAsync(default!, CancellationToken.None).ReturnsForAnyArgs(new ValueTask<Result<Guid, ManufactureStartFailure>>(
             Result<Guid, ManufactureStartFailure>.Success(runId)));
-        _tasks.UpdateAsync(default!, default).ReturnsForAnyArgs(Result.Failure(saveError));
+        _tasks.UpdateAsync(default!, CancellationToken.None).ReturnsForAnyArgs(Result.Failure(saveError));
         return task;
     }
 
@@ -196,7 +196,7 @@ public sealed class TasksEndpointsManufactureTests : IAsyncLifetime
     {
         var runId = Guid.NewGuid();
         var task = GivenStartedRun(runId, TaskRunGuard.ChangedUnderneath(Guid.NewGuid()));
-        _store.CancelAsync(Guid.Empty, default!, default).ReturnsForAnyArgs<ValueTask>(_ => throw new InvalidOperationException("store down"));
+        _store.CancelAsync(Guid.Empty, default!, CancellationToken.None).ReturnsForAnyArgs<ValueTask>(_ => throw new InvalidOperationException("store down"));
 
         var result = await Manufacture(task.Id);
 

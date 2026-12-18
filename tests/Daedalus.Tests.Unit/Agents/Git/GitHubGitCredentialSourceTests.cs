@@ -18,7 +18,7 @@ public sealed class GitHubGitCredentialSourceTests
         var credentials = WithToken(Token).GetCredentials(remote);
 
         credentials.Should().NotBeNull();
-        credentials!.Username.Should().Be("x-access-token");
+        credentials.Username.Should().Be("x-access-token");
         credentials.Password.Should().Be(Token);
     }
 

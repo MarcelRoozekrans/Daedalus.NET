@@ -44,7 +44,7 @@ public sealed class PostgresAgentSessionStoreRoundTripTests(PostgresFixture fixt
         var listed = await sql.ListByOwnerAsync("alice", 0, 10, CancellationToken.None);
 
         loaded.Should().BeEquivalentTo(session, options => options.ComparingByMembers<AgentSession>());
-        loaded!.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
+        loaded.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
         loaded.LastActivityAt.Kind.Should().Be(DateTimeKind.Utc);
         listed.Should().ContainSingle()
             .Which.Should().BeEquivalentTo(session, options => options.ComparingByMembers<AgentSession>());

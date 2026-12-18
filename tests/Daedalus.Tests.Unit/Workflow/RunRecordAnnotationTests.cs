@@ -99,7 +99,7 @@ public sealed class RunRecordAnnotationTests
         await decorated.CompleteNodeAsync(runId, 4, AnyTransition(), new NodeResult("approved", new Dictionary<string, object?>(StringComparer.Ordinal)), CancellationToken.None);
 
         store.Written.Should().NotBeNull();
-        return store.Written!;
+        return store.Written;
     }
 
     /// <summary>
@@ -184,7 +184,7 @@ public sealed class RunRecordAnnotationTests
         store.Written!.Variables.Should().ContainKey(WorkflowRunModeStore.RecallTierKey, "the first transition follows a real recall");
 
         await decorated.CompleteNodeAsync(runId, 2, AnyTransition(), new NodeResult("approved", empty), CancellationToken.None);
-        store.Written!.Variables.Should().NotContainKey(WorkflowRunModeStore.RecallTierKey,
+        store.Written.Variables.Should().NotContainKey(WorkflowRunModeStore.RecallTierKey,
             "no turn recalled between the two transitions, so the second must claim nothing");
     }
 

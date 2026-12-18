@@ -26,9 +26,9 @@ public class HomePageTests : ApiTestBase
         var projects = await GetApiAsync<PagedResultDto<ProjectDto>>("/api/projects")
             .ConfigureAwait(false);
         tasks.Should().NotBeNull();
-        tasks!.Total.Should().BeGreaterThanOrEqualTo(0);
+        tasks.Total.Should().BeGreaterThanOrEqualTo(0);
         projects.Should().NotBeNull();
-        projects!.Total.Should().BeGreaterThanOrEqualTo(0);
+        projects.Total.Should().BeGreaterThanOrEqualTo(0);
     }
 
     [Test]
@@ -37,7 +37,7 @@ public class HomePageTests : ApiTestBase
     {
         var tasks = await GetApiAsync<PagedResultDto<TaskDto>>("/api/tasks").ConfigureAwait(false);
         tasks.Should().NotBeNull("Tasks API should return data");
-        tasks!.Total.Should().BeGreaterThanOrEqualTo(2, "Seeded data should include tasks");
+        tasks.Total.Should().BeGreaterThanOrEqualTo(2, "Seeded data should include tasks");
     }
 
     [Test]
@@ -127,7 +127,7 @@ public class HomePageTests : ApiTestBase
         var result2 = await GetApiAsync<PagedResultDto<TaskDto>>("/api/tasks").ConfigureAwait(false);
         result1.Should().NotBeNull();
         result2.Should().NotBeNull();
-        result1!.Total.Should().Be(result2!.Total, "Data should be consistent");
+        result1.Total.Should().Be(result2.Total, "Data should be consistent");
     }
 
     [Test]

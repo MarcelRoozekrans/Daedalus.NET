@@ -92,7 +92,7 @@ public sealed class ProposalAuthorshipTests
 
         inner.FailureMessage.Should().BeNull("none of these reports is anywhere near the key cap");
         inner.Completed.Should().NotBeNull("the transition must still be persisted");
-        return inner.Completed!;
+        return inner.Completed;
     }
 
     [Fact]

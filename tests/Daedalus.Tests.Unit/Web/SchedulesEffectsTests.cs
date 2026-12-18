@@ -260,7 +260,7 @@ public sealed class SchedulesEffectsTests : IDisposable
         var outcome = await _effects.ResendAsync(Run, CancellationToken.None);
 
         outcome.Should().NotBeNull();
-        outcome!.Value.Succeeded.Should().BeFalse();
+        outcome.Value.Succeeded.Should().BeFalse();
         outcome.Value.Refusal.Should().Contain("no longer in the outbox");
         _logger.Entries.Should().ContainSingle().Which.Level.Should().Be(LogLevel.Warning);
     }

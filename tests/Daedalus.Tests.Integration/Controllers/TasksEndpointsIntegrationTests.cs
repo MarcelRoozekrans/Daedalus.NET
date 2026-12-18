@@ -78,7 +78,7 @@ public class TasksEndpointsIntegrationTests(PostgresFixture fixture) : IAsyncLif
 
         var pagedResult = okResult.Value;
         pagedResult.Should().NotBeNull();
-        pagedResult!.Items.Should().HaveCount(2);
+        pagedResult.Items.Should().HaveCount(2);
     }
 
     [Fact(Timeout = 5000)]

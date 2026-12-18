@@ -67,7 +67,7 @@ public class TaskQueryServiceIntegrationTests(PostgresFixture fixture) : IAsyncL
 
         // Assert
         result.Should().NotBeNull();
-        result!.Id.Should().Be(taskId);
+        result.Id.Should().Be(taskId);
         result.Prompt.Should().Be("Test Task");
     }
 

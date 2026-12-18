@@ -239,7 +239,7 @@ public sealed class ApiBindingTests
 
         // Red: ignore ParameterInfo.IsOptional; the empty body is then refused as for a required parameter, 415
         //      here since no Content-Type was sent. MVC binds a nullable body parameter to null, ruling R17.
-        bound!.UnsupportedMediaType.Should().BeFalse();
+        bound.UnsupportedMediaType.Should().BeFalse();
         bound.Problem.Should().BeNull();
         bound.Value.Should().BeNull();
     }
@@ -253,7 +253,7 @@ public sealed class ApiBindingTests
         var bound = await BindAsync<ApiBody<CancelWorkflowRunRequest>>(context, Parameter(nameof(OptionalBody)));
 
         // Red: treat the literal null as "no value" for an optional parameter too.
-        bound!.Problem.Should().BeNull();
+        bound.Problem.Should().BeNull();
         bound.Value.Should().BeNull();
     }
 
@@ -498,17 +498,17 @@ public sealed class ApiBindingTests
     {
         // Red: ApiBody or ApiQuery answer no problem for the case.
         bound.Problem.Should().NotBeNull();
-        var text = await ExecuteAsync(ApiProblem.Validation(context, bound.Problem!), context);
+        var text = await ExecuteAsync(ApiProblem.Validation(context, bound.Problem), context);
         // Red: the binding problem typed rfc7231 like the ZeroAlloc filter's, or without a traceId; the title or the
         //      errors changed.
         AssertProblem(text, BadRequestType, ValidationTitle, 400, errors: errors);
     }
 
     private static async Task<IApiBinding> Bind<T>(HttpContext context) where T : class =>
-        (await BindAsync<ApiBody<T>>(context, BodyParameter<T>()))!;
+        (await BindAsync<ApiBody<T>>(context, BodyParameter<T>()));
 
     private static async Task<ApiBody<T>> BindBody<T>(HttpContext context) where T : class =>
-        (await BindAsync<ApiBody<T>>(context, BodyParameter<T>()))!;
+        (await BindAsync<ApiBody<T>>(context, BodyParameter<T>()));
 
     private static ParameterInfo BodyParameter<T>() where T : class =>
         typeof(ApiBindingTests).GetMethod(nameof(RequiredBody), BindingFlags.NonPublic | BindingFlags.Static)!

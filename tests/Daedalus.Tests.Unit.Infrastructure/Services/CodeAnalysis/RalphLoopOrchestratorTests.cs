@@ -504,7 +504,7 @@ public class RalphLoopOrchestratorTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Value);
-        Assert.Equal(requestId, result.Value!.Id);
+        Assert.Equal(requestId, result.Value.Id);
     }
 
     [Fact]

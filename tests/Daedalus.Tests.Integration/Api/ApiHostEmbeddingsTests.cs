@@ -24,7 +24,7 @@ public sealed class ApiHostEmbeddingsTests(PostgresFixture fixture)
 
         var metadata = generator.GetService<EmbeddingGeneratorMetadata>();
         metadata.Should().NotBeNull();
-        metadata!.ProviderName.Should().Be("ollama");
+        metadata.ProviderName.Should().Be("ollama");
         metadata.ProviderUri.Should().Be(new Uri("http://localhost:11434/"));
         metadata.DefaultModelId.Should().Be("nomic-embed-text");
     }

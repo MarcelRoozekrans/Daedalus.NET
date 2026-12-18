@@ -65,7 +65,7 @@ public class ProjectsEndpointsIntegrationTests(PostgresFixture fixture) : IAsync
 
         var pagedResult = okResult.Value;
         pagedResult.Should().NotBeNull();
-        pagedResult!.Items.Should().BeEmpty();
+        pagedResult.Items.Should().BeEmpty();
         pagedResult.Total.Should().Be(0);
     }
 
@@ -86,7 +86,7 @@ public class ProjectsEndpointsIntegrationTests(PostgresFixture fixture) : IAsync
         var okResult = (Ok<PagedResultDto<ProjectDto>>)result;
         var pagedResult = okResult.Value;
         pagedResult.Should().NotBeNull();
-        pagedResult!.Items.Should().HaveCount(2);
+        pagedResult.Items.Should().HaveCount(2);
         pagedResult.Total.Should().Be(2);
     }
 

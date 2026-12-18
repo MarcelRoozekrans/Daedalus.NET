@@ -49,7 +49,7 @@ public sealed class RunModeRunnerTests
             CancellationToken.None);
 
         inner.Captured.Should().NotBeNull("the request must be forwarded to the inner runner");
-        return inner.Captured!.Task;
+        return inner.Captured.Task;
     }
 
     /// <summary>

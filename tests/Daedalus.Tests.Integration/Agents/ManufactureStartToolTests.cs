@@ -66,7 +66,7 @@ public sealed class ManufactureStartToolTests
         await harness.RunAsync(ArchitectId, "Start a manufacture run.", caller);
 
         recorder.Request.Should().NotBeNull("otherwise this test passes vacuously — the tool was never actually called");
-        recorder.Request!.StartedBy.Id.Should().Be("u-42",
+        recorder.Request.StartedBy.Id.Should().Be("u-42",
             "the run must be started as the calling turn's own principal, never a forged or constant one");
         recorder.Request.StartedBy.Roles.Should().Contain("admin",
             "the recorded starter's roles must be the calling turn's own roles");

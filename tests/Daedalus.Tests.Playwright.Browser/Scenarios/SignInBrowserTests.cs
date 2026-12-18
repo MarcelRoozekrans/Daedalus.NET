@@ -194,7 +194,7 @@ public class SignInBrowserTests : BrowserTestBase
             await Page.EvaluateAsync<string>("() => JSON.stringify(window.__daedalusNotice)").ConfigureAwait(false))!;
 
         times.Shown.Should().NotBeNull("the notice showed before the redirect");
-        (times.Redirected - times.Shown!.Value).Should().BeGreaterThanOrEqualTo(1200,
+        (times.Redirected - times.Shown.Value).Should().BeGreaterThanOrEqualTo(1200,
             "the notice is on screen for about 1.5 seconds before the address changes");
         times.Count.Should().Be(1, "one notice says the session ended");
     }

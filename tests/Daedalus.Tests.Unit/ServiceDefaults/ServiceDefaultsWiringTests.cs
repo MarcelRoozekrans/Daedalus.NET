@@ -195,7 +195,7 @@ public sealed class ServiceDefaultsWiringTests
             var deadline = DateTime.UtcNow + timeout;
             while (!paths.All(_paths.Contains) && DateTime.UtcNow < deadline)
             {
-                await Task.Delay(50);
+                await Task.Delay(50, _stop.Token);
             }
         }
 
@@ -243,7 +243,7 @@ public sealed class ServiceDefaultsWiringTests
                 }
                 while (!string.IsNullOrEmpty(header));
 
-                await stream.WriteAsync("HTTP/1.1 200 OK\r\nContent-Type: application/x-protobuf\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray());
+                await stream.WriteAsync("HTTP/1.1 200 OK\r\nContent-Type: application/x-protobuf\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), _stop.Token);
             }
         }
     }

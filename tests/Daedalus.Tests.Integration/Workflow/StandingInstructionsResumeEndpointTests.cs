@@ -278,7 +278,7 @@ public sealed class StandingInstructionsResumeEndpointTests(PostgresFixture fixt
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             var body = await response.Content.ReadFromJsonAsync<WorkflowRunView>();
             body.Should().NotBeNull();
-            body!.StandingInstructionsDiff.Should().Contain("+Integration needs Docker.");
+            body.StandingInstructionsDiff.Should().Contain("+Integration needs Docker.");
         });
     }
 

@@ -40,7 +40,7 @@ public sealed class PostgresConversationMapRoundTripTests(PostgresFixture fixtur
         var loaded = (await map.GetAsync("telegram", new ConversationId("482910337"), CancellationToken.None)).Value;
 
         loaded.Should().NotBeNull();
-        loaded!.ChannelId.Should().Be("telegram");
+        loaded.ChannelId.Should().Be("telegram");
         loaded.ConversationId.Should().Be(new ConversationId("482910337"));
         loaded.SessionId.Should().Be(new SessionId(_sessionId));
         loaded.AgentId.Should().Be(new AgentId(_agentId));
@@ -68,7 +68,7 @@ public sealed class PostgresConversationMapRoundTripTests(PostgresFixture fixtur
         var loaded = await sql.FindAsync("telegram", "482910337", CancellationToken.None);
 
         loaded.Should().BeEquivalentTo(stored, options => options.ComparingByMembers<ChannelConversation>());
-        loaded!.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
+        loaded.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
     }
 
     /// <summary>
@@ -123,7 +123,7 @@ public sealed class PostgresConversationMapRoundTripTests(PostgresFixture fixtur
             .GetAsync("   ", new ConversationId("legacy-chat"), CancellationToken.None)).Value;
 
         loaded.Should().NotBeNull();
-        loaded!.ChannelId.Should().Be("   ");
+        loaded.ChannelId.Should().Be("   ");
         loaded.SessionId.Should().Be(new SessionId(Guid.Empty));
         loaded.AgentId.Should().Be(new AgentId(Guid.Empty));
         loaded.LastActivityAt.Should().Be(_at);

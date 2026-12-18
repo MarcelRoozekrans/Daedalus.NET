@@ -463,7 +463,7 @@ public sealed class AgentEffectsTests : IDisposable
         refused!.Value.Refusal.Should().Be(Refusal);
         stateAfterRefusal.Should().Be("Idle");
         closed.Should().Be(AgentOutcome.Done);
-        _store.Value.Session!.State.Should().Be("Closed");
+        _store.Value.Session.State.Should().Be("Closed");
     }
 
     /// <summary>

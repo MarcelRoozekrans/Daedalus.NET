@@ -433,7 +433,7 @@ public class TaskCreateBrowserTests : BrowserTestBase
         var taskBadge = _tasks.GetRunStatusBadge(RunSeeds.AwaitingTaskTitle);
 
         await Expect(taskBadge).ToHaveTextAsync("Awaiting approval").ConfigureAwait(false);
-        await Expect(taskBadge).ToHaveAttributeAsync("class", runClasses!).ConfigureAwait(false);
+        await Expect(taskBadge).ToHaveAttributeAsync("class", runClasses).ConfigureAwait(false);
     }
 
     /// <summary>

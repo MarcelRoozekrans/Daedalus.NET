@@ -211,7 +211,7 @@ public class BrainstormRepositoryTests(PostgresFixture fixture) : IAsyncLifetime
         result.IsSuccess.Should().BeTrue();
         var refreshed = await FindAsync(session.Id);
         refreshed!.DesignDocument.Should().Be("# Design\nInitial design.");
-        refreshed!.ImplementationPlan.Should().Be("# Plan\nPhase 1.");
+        refreshed.ImplementationPlan.Should().Be("# Plan\nPhase 1.");
     }
 
     [Fact]

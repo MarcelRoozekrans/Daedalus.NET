@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+
 namespace Daedalus.Infrastructure.Persistence;
 
 /// <summary>
@@ -26,28 +28,50 @@ public static class DatabaseSettings
     public const string DefaultUsername = "postgres";
 
     /// <summary>
-    ///     Default database password.
+    ///     Configuration key of the database password, read when no connection string is configured. There is no
+    ///     built-in default: set it in user-secrets or an environment variable (<c>Database__Password</c>).
     /// </summary>
-    public const string DefaultPassword = "postgres";
+    public const string PasswordSettingKey = "Database:Password";
 
     /// <summary>
     ///     Build a connection string from individual components.
     /// </summary>
     public static string BuildConnectionString(
+        string password,
         string host = DefaultHost,
         int port = DefaultPort,
         string database = DefaultDatabase,
         string username = DefaultUsername,
-        string password = DefaultPassword,
         bool includeErrorDetail = true)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
         return $"Host={host};Port={port};Database={database};Username={username};Password={password}" +
                (includeErrorDetail ? ";Include Error Detail=true" : "");
     }
 
     /// <summary>
-    ///     Build the default connection string.
+    ///     Resolve the connection string named <paramref name="connectionStringKey"/>; when none is configured, build
+    ///     one with the local defaults from the <see cref="PasswordSettingKey"/> setting. Throws when neither exists:
+    ///     the repository ships no database password.
     /// </summary>
-    public static string GetDefaultConnectionString() =>
-        BuildConnectionString();
+    public static string ResolveConnectionString(IConfiguration configuration, string connectionStringKey)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var configured = configuration.GetConnectionString(connectionStringKey);
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return configured;
+        }
+
+        var password = configuration[PasswordSettingKey];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException(
+                $"No database connection string: set ConnectionStrings:{connectionStringKey} or {PasswordSettingKey} " +
+                "(environment variable Database__Password, or dotnet user-secrets). There is no built-in password.");
+        }
+
+        return BuildConnectionString(password);
+    }
 }

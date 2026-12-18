@@ -86,7 +86,7 @@ public sealed class WorkflowOrmMigrationTests(PostgresFixture fixture)
                 new WorkflowStartRequest
                 {
                     Process = "migration-smoke-test",
-                    Version = activeVersion!.Value,
+                    Version = activeVersion.Value,
                     CorrelationKey = $"migration-test:{Guid.NewGuid()}",
                     StartNode = "finish",
                     StartedBy = TestPrincipals.Starter,
@@ -97,7 +97,7 @@ public sealed class WorkflowOrmMigrationTests(PostgresFixture fixture)
 
             var run = await store.FindAsync(runId, CancellationToken.None);
             run.Should().NotBeNull();
-            run!.Process.Should().Be("migration-smoke-test");
+            run.Process.Should().Be("migration-smoke-test");
             run.ProcessVersion.Should().Be(1);
             run.CurrentNode.Should().Be("finish");
             run.Status.Should().Be(WorkflowStatus.Running);

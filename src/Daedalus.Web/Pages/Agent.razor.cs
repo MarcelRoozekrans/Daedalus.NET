@@ -12,7 +12,7 @@ public partial class Agent
         {
             if (_escapeHandle is not null)
             {
-                await _escapeHandle.InvokeVoidAsync("dispose");
+                await _escapeHandle.InvokeVoidAsync("dispose", CancellationToken.None);
                 await _escapeHandle.DisposeAsync();
             }
 

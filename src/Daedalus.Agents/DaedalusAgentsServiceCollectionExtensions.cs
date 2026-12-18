@@ -1516,7 +1516,7 @@ public static partial class DaedalusAgentsServiceCollectionExtensions
     }
 
     private static string ResolveConnectionString(IConfiguration configuration) =>
-        configuration.GetConnectionString(DatabaseConnectionName) ?? DatabaseSettings.GetDefaultConnectionString();
+        DatabaseSettings.ResolveConnectionString(configuration, DatabaseConnectionName);
 
     /// <summary>
     ///     Fails fast on <c>Thalos:Squad</c>. A blank <see cref="SquadOptions.FallbackAgentName"/> is rejected in

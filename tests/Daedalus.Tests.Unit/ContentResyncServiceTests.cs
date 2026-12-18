@@ -300,7 +300,7 @@ public sealed class ContentResyncServiceTests
         await sut.StopAsync(CancellationToken.None);
 
         sut.ExecuteTask.Should().NotBeNull();
-        sut.ExecuteTask!.Status.Should().Be(TaskStatus.RanToCompletion,
+        sut.ExecuteTask.Status.Should().Be(TaskStatus.RanToCompletion,
             "shutdown cancels the timer's wait, which the outer catch must swallow instead of letting the execute task end faulted or canceled");
     }
 

@@ -307,7 +307,7 @@ public sealed class AgentReducersTests
         stopped.Transcript[^1].Text.Should().Be("Let me");
         stopped.Error.Should().Be(AgentError.Cancelled);
         refused.Error.Should().Be(new AgentError("Quarantined", "Blocked.", "PI-1"));
-        refused.Error!.Title.Should().Be("Quarantined by AI Sentinel");
+        refused.Error.Title.Should().Be("Quarantined by AI Sentinel");
         refused.Transcript[^1].Usage.Should().Be(Usage);
     }
 

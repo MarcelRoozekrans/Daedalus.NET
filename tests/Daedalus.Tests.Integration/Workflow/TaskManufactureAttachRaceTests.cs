@@ -56,7 +56,7 @@ public sealed class TaskManufactureAttachRaceTests(PostgresFixture fixture)
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         renaming.Should().NotBeNull();
-        renaming!.Started.Should().ContainSingle("the lost race must not start a second run");
+        renaming.Started.Should().ContainSingle("the lost race must not start a second run");
         var runId = renaming.Started[0];
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         body.RootElement.GetProperty("runId").GetGuid().Should().Be(runId);

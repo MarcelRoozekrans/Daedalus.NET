@@ -36,7 +36,7 @@ public sealed class GitHubApiFindOpenPullRequestTests
 
         result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : null);
         result.Value.Should().NotBeNull("an open pull request was listed");
-        result.Value!.WebUrl.Should().Be("https://github.com/o/r/pull/7");
+        result.Value.WebUrl.Should().Be("https://github.com/o/r/pull/7");
         result.Value.PullRequestId.Should().Be("7");
     }
 

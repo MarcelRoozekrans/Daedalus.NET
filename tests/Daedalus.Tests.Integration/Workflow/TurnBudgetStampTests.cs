@@ -81,7 +81,7 @@ public sealed class TurnBudgetStampTests(PostgresFixture fixture)
         while (DateTime.UtcNow < deadline);
 
         run.Should().NotBeNull();
-        run!.Status.Should().Be(WorkflowStatus.Awaiting,
+        run.Status.Should().Be(WorkflowStatus.Awaiting,
             $"the run should have parked at the gate, but stopped at '{run.CurrentNode}', last error: {run.LastError}");
     }
 }

@@ -53,7 +53,7 @@ public sealed class ValidationContractTests(PostgresFixture fixture) : IAsyncLif
 
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
         problem.Should().NotBeNull();
-        problem!.Status.Should().Be(400);
+        problem.Status.Should().Be(400);
         problem.Title.Should().Be("One or more validation errors occurred.");
         problem.Type.Should().Be("https://tools.ietf.org/html/rfc7231#section-6.5.1");
 

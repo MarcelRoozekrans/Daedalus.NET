@@ -56,7 +56,7 @@ public sealed class StandingInstructionsRunnerTests
         await runner.RunAsync(request, CancellationToken.None);
 
         inner.Captured.Should().NotBeNull("the request must have been forwarded to the inner runner");
-        var task = inner.Captured!.Task;
+        var task = inner.Captured.Task;
 
         // Falsifiable: deleting the Replace call in StandingInstructionsRunner.BuildBlock turns this red - the
         // embedded tag would then close the block early instead of being neutralised, and this substring would
@@ -168,7 +168,7 @@ public sealed class StandingInstructionsRunnerTests
         await runner.RunAsync(request, CancellationToken.None);
 
         inner.Captured.Should().NotBeNull("the request must have been forwarded to the inner runner");
-        return inner.Captured!.Task;
+        return inner.Captured.Task;
     }
 
     /// <summary>Removes spaces, so a count cannot be dodged by the whitespace a tag may carry around its slash.</summary>

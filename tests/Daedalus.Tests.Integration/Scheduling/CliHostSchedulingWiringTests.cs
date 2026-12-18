@@ -68,7 +68,7 @@ public sealed class CliHostSchedulingWiringTests(PostgresFixture fixture) : IAsy
             .GetService<EmbeddingGeneratorMetadata>();
 
         metadata.Should().NotBeNull();
-        metadata!.ProviderName.Should().Be("ollama");
+        metadata.ProviderName.Should().Be("ollama");
         metadata.DefaultModelId.Should().Be("nomic-embed-text");
     }
 
@@ -117,7 +117,7 @@ public sealed class CliHostSchedulingWiringTests(PostgresFixture fixture) : IAsy
 
         var field = typeof(RunWorkspaceSweeper).GetField("_store", BindingFlags.NonPublic | BindingFlags.Instance);
         field.Should().NotBeNull("RunWorkspaceSweeper is expected to keep its dependency in a private '_store' field");
-        field!.GetValue(sweeper).Should().BeSameAs(store,
+        field.GetValue(sweeper).Should().BeSameAs(store,
             "the sweeper must resolve the exact IWorkflowStore instance the container hands out elsewhere, not a decorated copy");
     }
 

@@ -115,7 +115,7 @@ public static class ApprovingReview
                     if (entries is null || !entries.All(IsComplete))
                         wellFormed = false;
                     else
-                        deferred = [.. entries.Select(e => e!)];
+                        deferred = [.. entries];
                 }
 
                 if (root.TryGetProperty("findings", out var f) && f.ValueKind != JsonValueKind.Null)
@@ -127,7 +127,7 @@ public static class ApprovingReview
                     if (entries is null || !entries.All(IsComplete))
                         wellFormed = false;
                     else
-                        findings = [.. entries.Select(e => e!)];
+                        findings = [.. entries];
                 }
 
                 if (!wellFormed)

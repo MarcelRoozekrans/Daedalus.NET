@@ -78,7 +78,7 @@ public sealed class RunScopedRoslynRoutingTests : IAsyncLifetime
             Type = shipped.Type,
             Command = shipped.Command,
             // The shipped arguments, pinned package version included, with the host solution swapped for this test's own.
-            Args = [.. shipped.Args!.SkipLast(1), Path.Combine(_hostDirectory, "HostApp.sln")],
+            Args = [.. shipped.Args.SkipLast(1), Path.Combine(_hostDirectory, "HostApp.sln")],
             Env = shipped.Env,
             Timeout = shipped.Timeout,
             ShutdownTimeout = shipped.ShutdownTimeout,

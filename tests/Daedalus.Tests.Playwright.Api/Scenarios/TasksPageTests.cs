@@ -21,7 +21,7 @@ public class TasksPageTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull("Tasks API should return a valid result");
-        result!.Items.Should().NotBeNull();
+        result.Items.Should().NotBeNull();
     }
 
     [Test]
@@ -33,7 +33,7 @@ public class TasksPageTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result!.Items.Should().NotBeEmpty("Tasks grid should display seeded tasks");
+        result.Items.Should().NotBeEmpty("Tasks grid should display seeded tasks");
     }
 
     [Test]
@@ -55,7 +55,7 @@ public class TasksPageTests : ApiTestBase
         var projects = await GetApiAsync<PagedResultDto<ProjectDto>>("/api/projects").ConfigureAwait(false);
         // The fixture seeds a project; a stack without one fails here instead of passing without asserting.
         projects.Should().NotBeNull();
-        projects!.Items.Should().NotBeEmpty("E2EServerFixture seeds a project to create tasks in");
+        projects.Items.Should().NotBeEmpty("E2EServerFixture seeds a project to create tasks in");
 
         var response = await PostApiAsync("/api/tasks", new
         {
@@ -103,7 +103,7 @@ public class TasksPageTests : ApiTestBase
 
         // Assert
         firstTask.Should().NotBeNull("Should have at least one task");
-        firstTask!.Id.Should().NotBeEmpty();
+        firstTask.Id.Should().NotBeEmpty();
         firstTask.Prompt.Should().NotBeNullOrEmpty("Task prompt should be present");
     }
 
@@ -117,7 +117,7 @@ public class TasksPageTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result!.Page.Should().BeGreaterThanOrEqualTo(1);
+        result.Page.Should().BeGreaterThanOrEqualTo(1);
         result.PageSize.Should().BeGreaterThan(0);
     }
 
@@ -131,7 +131,7 @@ public class TasksPageTests : ApiTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result!.Page.Should().Be(1, "Should start at page 1");
+        result.Page.Should().Be(1, "Should start at page 1");
     }
 
     [Test]
@@ -154,7 +154,7 @@ public class TasksPageTests : ApiTestBase
 
         // Assert
         page2.Should().NotBeNull();
-        page2!.Page.Should().Be(2);
+        page2.Page.Should().Be(2);
         page2.Items.Should().NotBeEmpty("Page 2 should have tasks");
         page2.Items[0].Id.Should().NotBe(page1.Items[0].Id, "Different page should show different tasks");
     }
@@ -179,7 +179,7 @@ public class TasksPageTests : ApiTestBase
 
         // Assert
         page1.Should().NotBeNull();
-        page1!.Page.Should().Be(1);
+        page1.Page.Should().Be(1);
         page1.Items[0].Id.Should().NotBe(page2.Items[0].Id, "Page should change when navigating back");
     }
 
@@ -268,7 +268,7 @@ public class TasksPageTests : ApiTestBase
 
         // Assert
         task.Should().NotBeNull();
-        task!.Id.Should().Be(taskId);
+        task.Id.Should().Be(taskId);
     }
 
     [Test]

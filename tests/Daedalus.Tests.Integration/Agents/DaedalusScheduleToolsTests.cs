@@ -97,7 +97,7 @@ public sealed class DaedalusScheduleToolsTests(PostgresFixture fixture) : IAsync
         // checked against the FIELDS the controller actually returned for this run, not against a hard-coded
         // "Writer"/"Failed" string that could pass even if the tool secretly used its own classification.
         toolOutput.Should().Contain(controllerDiagnosis.Verdict.ToString());
-        toolOutput.Should().Contain(((RunStep)controllerDiagnosis.FailedAtStep!.Value).ToString());
+        toolOutput.Should().Contain(((RunStep)controllerDiagnosis.FailedAtStep.Value).ToString());
         toolOutput.Should().Contain(controllerDiagnosis.LastError!);
     }
 
