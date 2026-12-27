@@ -25,7 +25,7 @@
          DistributedApplicationTestingBuilder and starts nothing. The CommunityToolkit Ollama hosting package is gone:
          its AddModel wiring named the connection string ollama-nomic-embed-text (#412), so the AppHost runs Ollama as a
          plain container instead. -->
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
     <!-- MessagePack 2.5.302 → 2.5.307 for GHSA-qhrr-8q5h-9q3h (nested arrays can pass buffer length limits; patched in
          2.5.303). It is transitive: Aspire.Hosting → StreamJsonRpc 2.25.29, which still asks for 2.5.302, so the pin
          lifts it under CentralPackageTransitivePinningEnabled. Drop it once StreamJsonRpc depends on a fixed version. -->
