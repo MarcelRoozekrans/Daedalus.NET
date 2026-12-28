@@ -29,7 +29,7 @@
     <!-- MessagePack 2.5.302 → 2.5.307 for GHSA-qhrr-8q5h-9q3h (nested arrays can pass buffer length limits; patched in
          2.5.303). It is transitive: Aspire.Hosting → StreamJsonRpc 2.25.29, which still asks for 2.5.302, so the pin
          lifts it under CentralPackageTransitivePinningEnabled. Drop it once StreamJsonRpc depends on a fixed version. -->
-    <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <PackageVersion Include="MessagePack" Version="4.1.2" />
     <!-- Microsoft.Bcl.Cryptography 10.0.2 → 10.0.16 for GHSA-jhxf-6qff-p2jg. It is transitive: the unit test project
          resolves 10.0.2 through a package that has not moved yet, so the pin lifts it under
          CentralPackageTransitivePinningEnabled. Drop it once that parent depends on a patched version. -->
